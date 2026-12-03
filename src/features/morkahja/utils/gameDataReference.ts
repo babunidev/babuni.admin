@@ -14,6 +14,7 @@ export const ENCOUNTER_TYPES: LabeledOption[] = [
   { value: 3, label: '3 — Help' },
   { value: 4, label: '4 — Learn' },
   { value: 5, label: '5 — Trade' },
+  { value: 6, label: '6 — Social' },
   { value: 66, label: '66 — Atranor (special)' },
   { value: 77, label: '77 — Level up (special)' },
 ]
@@ -82,13 +83,6 @@ export const SOLUTION_TYPE_GROUPS: {
     ],
   },
   {
-    group: 'Trick — Speak',
-    options: [
-      { value: 17, label: '17 — Speechcraft skill (base 10129)' },
-      { value: 18, label: '18 — Speechcraft item' },
-    ],
-  },
-  {
     group: 'Combat',
     options: [
       { value: 9, label: '9 — Combat skill (base 10034)' },
@@ -110,8 +104,17 @@ export const SOLUTION_TYPE_GROUPS: {
       { value: 26, label: '26 — Help / protect item' },
       { value: 33, label: '33 — Nurture skill (base 10076)' },
       { value: 34, label: '34 — Nurture item' },
+    ],
+  },
+  {
+    group: 'Social',
+    options: [
+      { value: 17, label: '17 — Speechcraft skill (base 10129)' },
+      { value: 18, label: '18 — Speechcraft item' },
       { value: 39, label: '39 — Inspiration skill (base 10146)' },
       { value: 40, label: '40 — Inspiration item' },
+      { value: 41, label: '41 — Performance skill (base 10446)' },
+      { value: 42, label: '42 — Performance item' },
     ],
   },
 ]

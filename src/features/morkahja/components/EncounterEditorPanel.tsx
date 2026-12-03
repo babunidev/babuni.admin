@@ -206,7 +206,7 @@ export function EncounterEditorPanel({
                 </Field>
                 <Field
                   label="Encounter type"
-                  hint="1 Combat · 2 Trick · 3 Help · 4 Learn · 5 Trade"
+                  hint="1 Combat · 2 Trick · 3 Help · 4 Learn · 5 Trade · 6 Social"
                 >
                   <NumberSelect
                     value={draft.mEncounterType}

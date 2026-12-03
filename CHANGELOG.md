@@ -1,4 +1,11 @@
 # Babuni Admin — Changelog
+## 2026-12-03 — Social family and Performance solution types
+
+- **Why:** in Morkahja, Babuni made Social a real encounter family (6) and gave Performance its own solution types, 41 skill and 42 item (Morkahja commits `7f4f5d66` and `4c27a49b`).
+- `src/features/morkahja/utils/gameDataReference.ts`: the encounter type list offers "6 — Social". The solution type picker has a **Social** group with Speechcraft 17/18 (formerly "Trick — Speak"), Inspiration 39/40 (formerly under Aid) and the new Performance 41/42 (base skill 10446).
+- `src/features/morkahja/components/EncounterEditorPanel.tsx`: the encounter type hint lists 6 Social.
+- Verification: unit suite 146/146 and `tsc -b` pass; the editor was not opened in the browser. Claude Code (Claude Opus 5.5).
+
 ## 2026-11-26 — A new expansion no longer starts on Fyrskar's ID
 
 - **Cause:** "Add expansion" opened a draft with the fixed ID 1010, switched on, at 50 gems. Morkahja's regional expansions (Morkahja D-063, same day) gave 1010 to Fyrskar Mountains as an inactive future region. Since a draft whose ID already exists is saved as an edit, saving a new expansion unchanged would have overwritten Fyrskar and switched it on with placeholder prices. Found by Claude Code (Claude Opus 5.5) while checking the Admin tool against the new catalog.

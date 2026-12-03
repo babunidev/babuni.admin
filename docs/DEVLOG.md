@@ -1,4 +1,8 @@
 # Babuni Admin — Development Journal
+## 2026-12-03 — Social in the editor
+
+Morkahja got a sixth encounter family today, Social, and a new kind of item and skill for music, Performance. Claude Code (Claude Opus 5.5) added both to the encounter editor: "6 — Social" in the type list, and one Social group of solution types holding Speechcraft, Inspiration and Performance, so I find them together.
+
 ## 2026-11-26 — Not on Fyrskar's ID
 
 When Morkahja's lands became their own expansions, Fyrskar Mountains got the ID 1010, and my "Add expansion" form always started at 1010, switched on and priced. One unchanged save would have turned Fyrskar on with made-up prices. Claude Code (Claude Opus 5.5) noticed it while checking the new catalog and made the form start switched off on the next free ID. **Verification:** 146/146 tests and the build; the form not opened in the browser.
