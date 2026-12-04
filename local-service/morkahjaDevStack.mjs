@@ -11,6 +11,7 @@ import { spawn, execFile } from 'node:child_process'
 import { promisify } from 'node:util'
 import { readlink, readFile, mkdir, open } from 'node:fs/promises'
 import { homedir } from 'node:os'
+import { randomBytes } from 'node:crypto'
 import path from 'node:path'
 import { setTimeout as sleep } from 'node:timers/promises'
 
@@ -45,7 +46,7 @@ export function parseListeners(output) {
   return result
 }
 
-async function listeners() {
+export async function listeners() {
   const ports = DEV_STACK_PARTS.map(p => `sport = :${p.port}`).join(' or ')
   const { stdout } = await run('ss', ['-ltnpH', ports], { timeout: 5000 })
   return parseListeners(stdout)
@@ -66,7 +67,7 @@ async function processInfo(pid) {
 // whole chain up to (not including) the user's interactive shell or terminal.
 const launcherNames = /^(MainThread|node(-\d+)?|npm( .*)?|sh|esbuild|tsx)$/
 
-async function ownedChain(pid, repo) {
+export async function ownedChain(pid, repo) {
   const chain = []
   let info = await processInfo(pid)
   if (!info || !inside(info.cwd, repo)) return null
@@ -147,7 +148,9 @@ export async function restartDevStack(env = process.env) {
 
     const logs = logDir(env)
     await mkdir(logs, { recursive: true })
-    const childEnv = gameEnv(env)
+    // A fresh admin key per start, so Babuni Admin can call the local game's
+    // /game-data/admin endpoints; it reads the key back from the process.
+    const childEnv = { ...gameEnv(env), ADMIN_API_KEY: randomBytes(32).toString('hex') }
     for (const part of DEV_STACK_PARTS) {
       const log = await open(path.join(logs, `${part.id}.log`), 'w')
       const child = spawn('npm', ['run', part.script], {

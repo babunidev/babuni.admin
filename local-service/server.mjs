@@ -22,6 +22,7 @@ import { performMorkahjaContent, isContentActive, stopAllContentSsh } from './mo
 import { commitMorkahjaContent, commitMorkahjaImage } from './morkahjaContentGit.mjs'
 import { writeMorkahjaImage } from './morkahjaImageWrite.mjs'
 import { backupMorkahjaDatabase, readBackupStatus } from './morkahjaDbBackup.mjs'
+import { restoreSkillCharges } from './morkahjaSkillRestore.mjs'
 import { morkahjaImageCache } from './morkahjaImageCache.mjs'
 import { devStackStatus, restartDevStack } from './morkahjaDevStack.mjs'
 import { credentialStatus, keyringHealth, clearCredential, requiresCredential } from './keyring.mjs'
@@ -281,7 +282,7 @@ const server=createServer(async(req,res)=>{
       const profile=registry.add(await body(req))
       return send(res,201,{profile})
     }
-    const match=/^\/([0-9a-f-]{36})(?:\/(test|inspect|connect|disconnect|reconnect|probe|read-overview|read-players|read-dashboard|moderation-players|moderation-detail|moderation-timeout|moderation-ban|moderation-unban|content-read|content-write|content-image-upload|content-image|content-image-sync|content-image-status|database-backup))?$/i.exec(path)
+    const match=/^\/([0-9a-f-]{36})(?:\/(test|inspect|connect|disconnect|reconnect|probe|read-overview|read-players|read-dashboard|moderation-players|moderation-detail|moderation-timeout|moderation-ban|moderation-unban|content-read|content-write|content-image-upload|content-image|content-image-sync|content-image-status|database-backup|skill-restore))?$/i.exec(path)
     if (!match) return send(res,404,{error:'NOT_FOUND'})
     const id=match[1]
     const action=match[2]
@@ -413,6 +414,20 @@ const server=createServer(async(req,res)=>{
         {onCommitted:result=>reply.step({step:'local',git:result})})
       const {bytes:_bytes,...result}=report
       return reply.send(200,{...result,git,checkedAt:new Date().toISOString()})
+    }
+    // Restore permanent skill charges through the game's own admin endpoint (D-081).
+    if (req.method==='POST' && action==='skill-restore') {
+      if(!hasCapability(profile,'ssh:moderation'))return send(res,403,{error:'CAPABILITY_DENIED'})
+      let payload
+      try {payload=await body(req,1024)}
+      catch {return send(res,400,{error:'RESTORE_INVALID_REQUEST'})}
+      const result=await restoreSkillCharges(profile,payload)
+      if(!result.ok)return send(res,
+        result.code==='RESTORE_BUSY'?409:result.code==='RESTORE_INVALID_REQUEST'?400:
+        result.code==='AVATAR_NOT_FOUND'?404:
+        ['REMOTE_MODERATION_DISABLED','REMOTE_SCOPE_DENIED'].includes(result.code)?403:422,
+        {error:result.code})
+      return send(res,200,result)
     }
     // Whole-database pg_dump through one fixed server command, sent as a download.
     if (req.method==='POST' && action==='database-backup') {

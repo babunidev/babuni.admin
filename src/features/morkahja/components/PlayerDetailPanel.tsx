@@ -7,6 +7,7 @@ import type { PlayerDetail, PlayerDetailAvatar } from '../types/playerDetail'
 import { formatAchievementId } from '../utils/achievementLabels'
 import { formatDateTime, formatRelative } from '../../../shared/utils/format'
 import { PlayerModerationActions } from './PlayerModerationActions'
+import { RestoreAvatarSkillsButton } from './SkillRestore'
 import { StatusBadge } from '../../../shared/components/StatusBadge'
 
 interface PlayerDetailPanelProps {
@@ -49,7 +50,7 @@ function StatGrid({ items }: { items: { label: string; value: string }[] }) {
   )
 }
 
-function AvatarCard({ avatar }: { avatar: PlayerDetailAvatar }) {
+function AvatarCard({ avatar, playerId }: { avatar: PlayerDetailAvatar; playerId: string }) {
   return (
     <article
       className={`rounded-lg border px-4 py-3 ${
@@ -118,6 +119,11 @@ function AvatarCard({ avatar }: { avatar: PlayerDetailAvatar }) {
       {avatar.editMode && (
         <p className="mt-1 text-xs text-amber-300/90">Edit mode enabled</p>
       )}
+      {getModerationProfileId() && (
+        <div className="mt-3">
+          <RestoreAvatarSkillsButton target="live" playerId={playerId} avatarId={avatar.id} avatarName={avatar.name} />
+        </div>
+      )}
     </article>
   )
 }
@@ -170,7 +176,7 @@ function PlayerDetailContent({ detail }: { detail: PlayerDetail }) {
         ) : (
           <div className="space-y-3">
             {detail.avatars.map((avatar) => (
-              <AvatarCard key={avatar.id} avatar={avatar} />
+              <AvatarCard key={avatar.id} avatar={avatar} playerId={detail.playerId} />
             ))}
           </div>
         )}

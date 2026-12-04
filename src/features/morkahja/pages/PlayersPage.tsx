@@ -18,6 +18,7 @@ import {
 } from '../services/adminApi'
 import type { Player } from '../../../types'
 import { formatDateTime, formatRelative } from '../../../shared/utils/format'
+import { RestoreAllSkillsButton } from '../components/SkillRestore'
 import { countOnlinePlayers, sortPlayersForList } from '../utils/players'
 
 const columns: Column<Player>[] = [
@@ -133,7 +134,7 @@ export function PlayersPage() {
           : useLocalPostgres
             ? 'Legacy PostgreSQL account list — online estimates first.'
             : 'Players from the selected legacy or demo source.'}
-
+        action={profileId ? <RestoreAllSkillsButton target="live" /> : undefined}
       />
       <p className="mb-3 text-xs text-fog" role="status">
         {profileStatus}

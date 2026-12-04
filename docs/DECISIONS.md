@@ -413,6 +413,16 @@ Public source availability does not authorize public deployment of privileged de
 
 To make the reuse terms explicit, I approved MIT for original administration software, without granting data or server access. This applies only to material for which the relevant rights can be granted; third-party contributors keep their own credits and licenses. AI assistance committed the license notice and updated project-facing documentation. This was a legal/documentation change, not a runtime feature or test.
 
+## 2026-12-04 — Game admin calls run on the server, as the game
+
+**Direction (Babuni):** restore skill charges through the game's own `/game-data/admin` endpoints (brief `docs/BRIEF_MORKAHJA_SKILL_RESTORE_BUTTON.md`); keep the admin key out of the browser, the repository and the logs.
+
+**Decision:** Babuni Admin never holds the live `ADMIN_API_KEY`. A root-owned command on the server (`/usr/local/sbin/morkahja-restore-skills`), run as the game user `morkahja` through one `NOPASSWD` sudoers rule, reads the key from the running game process and calls the fixed endpoint on `127.0.0.1`. It accepts only `all` or two checked ids. The local game gets a random key per start from the admin's dev stack. Later game admin calls should follow the same pattern: one fixed command per operation, never a general proxy.
+
+**Alternatives not taken:** storing the key in the OS keyring and calling the public `/game-data/admin` URL (the key would leave the server, and it would depend on that route staying public); a general "call any admin endpoint" command.
+
+**AI contribution:** Claude Code (Claude Opus 5.5) designed and implemented this and tested it against the local game; the server setup has not been run.
+
 ## 2026-12-04 — Database backups through one fixed sudo command
 
 **Direction (Babuni):** one-click download of the whole Morkahja database, with a weekly reminder.

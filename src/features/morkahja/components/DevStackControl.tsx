@@ -1,5 +1,7 @@
 import { useEffect, useState } from 'react'
 import { localConnectionApi } from '../../../shared/services/localConnectionClient'
+import { RestoreAllSkillsButton } from './SkillRestore'
+import { getModerationProfileId } from '../services/adminApi'
 
 // Start or restart the Morkahja game's local server and client on this PC.
 // The local service runs fixed npm scripts in the game checkout; nothing about
@@ -63,6 +65,7 @@ export function DevStackControl() {
     <button type="button" className={button} disabled={busy || !status} onClick={() => void restart()}>
       {busy ? 'Working…' : running ? 'Restart backend and frontend' : 'Start backend and frontend'}
     </button>
+    {running && getModerationProfileId() && <RestoreAllSkillsButton target="local" />}
     <span className="text-sm text-fog" role="status">
       {message || (status ? status.parts.map(partText).join(' · ') : 'Checking local game…')}
     </span>
