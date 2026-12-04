@@ -413,6 +413,16 @@ Public source availability does not authorize public deployment of privileged de
 
 To make the reuse terms explicit, I approved MIT for original administration software, without granting data or server access. This applies only to material for which the relevant rights can be granted; third-party contributors keep their own credits and licenses. AI assistance committed the license notice and updated project-facing documentation. This was a legal/documentation change, not a runtime feature or test.
 
+## 2026-12-04 — Database backups through one fixed sudo command
+
+**Direction (Babuni):** one-click download of the whole Morkahja database, with a weekly reminder.
+
+**Decision:** The `babuni_admin` PostgreSQL role stays as narrow as it is; a full dump needs read access to every table, which that role must not get. The backup runs instead as the `postgres` system user through `/usr/local/sbin/morkahja-db-backup`, a root-owned script with the database name fixed inside. The administrator login may run only that command, with no arguments, through a single `NOPASSWD` sudoers rule. Babuni installs both once with `scripts/morkahja-db-backup-setup.py`; nothing in Babuni Admin installs or changes them. The backup is read-only on the server and is not kept there. The file goes to Babuni's browser downloads, and only its time, size and hash are remembered locally for the reminder. The dump contains everything in the database, sessions and player identity data included, so the downloaded files must stay private and out of portfolio material.
+
+**Alternatives not taken:** granting `pg_read_all_data` to `babuni_admin` (widens the role every moderation operation checks) or a second database login (against the single-administrator decision of 2026-11-06).
+
+**AI contribution:** Claude Code (Claude Opus 5.5) designed and implemented this; not yet run on the real server.
+
 ## 2026-11-16 — GitHub history is the content backup
 
 **Decision (Babuni):** Content saves and image uploads from Babuni Admin write straight to the live game. They make no extra backup copy on the server. Every save and upload is committed and pushed to `babunidev/Morkahja` `main`, and that history is how an earlier version comes back. Babuni Admin is my own tool and I am its only operator; no one else changes game content or deploys without me. The single administrator connection covers everything this tool does on the server.

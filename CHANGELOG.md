@@ -1,4 +1,13 @@
 # Babuni Admin — Changelog
+## 2026-12-04 — One-click database backup with a weekly reminder
+
+- **Babuni's direction:** a button in the Morkahja admin that backs up the database and downloads it straight to the PC with one click, and a reminder every week. Claude Code (Claude Opus 5.5).
+- `scripts/morkahja-db-backup-setup.py` (new, run once by Babuni with sudo on the server): installs the root-owned `/usr/local/sbin/morkahja-db-backup`, which takes no arguments and writes `pg_dump --format=custom --compress=6 morkahja` to stdout. It also adds `/etc/sudoers.d/babuni-admin-db-backup`, which lets the administrator login run exactly that command, with no arguments, as `postgres` without a password. The rule is checked with `visudo -cf` before it is installed. The script then runs one test dump that it does not keep.
+- `local-service/morkahjaDbBackup.mjs` (new): runs `sudo -n -u postgres /usr/local/sbin/morkahja-db-backup` over the administrator profile's pinned SSH options. It accepts only output starting with `PGDMP` (at most 512 MB, 10 minutes) and records the time, size and SHA-256 of the last backup in `~/.config/babuni-admin/morkahja-backup-status.json` (mode 600, no backup contents). Failures come back as fixed codes (`BACKUP_NOT_SET_UP`, `BACKUP_DUMP_FAILED`, SSH categories…).
+- `local-service/server.mjs`: `POST /<id>/database-backup` (new capability `ssh:backup` on the administrator profile only) answers with the file as `morkahja-db-YYYY-MM-DD-HHMM.dump`; `GET /morkahja/database-backup-status` serves the last backup time.
+- UI: **Back up database** in the Morkahja top bar; on every Morkahja page a reminder with **Back up now** appears when there is no backup yet or the last one is 7 days old. The browser saves the file to the usual downloads folder. `localConnectionDownload` added to the local connection client.
+- Verification: 6 new tests in `tests/morkahja-db-backup.test.mjs` (fixed command, PGDMP check, size limit, error codes, status file mode 600, setup script parses); unit suite 152/152, lint and build pass; the sudoers line passes `visudo -cf` locally. In the browser against Vite with mocked local-service answers, the reminder showed for a 9-day-old backup, **Back up now** downloaded the mocked `morkahja-db-2026-12-04-0905.dump` and the reminder went away. **Not yet run on the real server:** the setup script and a real dump are untested until Babuni runs the setup.
+
 ## 2026-12-03 — Social family and Performance solution types
 
 - **Why:** in Morkahja, Babuni made Social a real encounter family (6) and gave Performance its own solution types, 41 skill and 42 item (Morkahja commits `7f4f5d66` and `4c27a49b`).

@@ -1,6 +1,6 @@
 export type ProjectId = 'morkahja' | 'babuni-dev'
 export type ConnectionKind = 'local-files' | 'postgres-ssh' | 'postgres-ssh-moderation' | 'ssh-content' | 'github' | 'remote-publish'
-export type Capability = 'local:test' | 'local:inspect' | 'local:connect' | 'ssh:preflight' | 'ssh:probe' | 'ssh:read' | 'ssh:moderation' | 'ssh:content' | 'github:probe' | 'website:probe'
+export type Capability = 'local:test' | 'local:inspect' | 'local:connect' | 'ssh:preflight' | 'ssh:probe' | 'ssh:read' | 'ssh:moderation' | 'ssh:content' | 'ssh:backup' | 'github:probe' | 'website:probe'
 export interface AdapterSpec {
   projectId: ProjectId
   kind: ConnectionKind
@@ -21,7 +21,7 @@ export const adapterSpecs: Record<ConnectionKind, AdapterSpec> = {
   },
   'postgres-ssh-moderation': {
     projectId: 'morkahja', kind: 'postgres-ssh-moderation', transport: 'local',
-    requiresCredential: true, capabilities: ['ssh:preflight','ssh:read','ssh:moderation','ssh:content'],
+    requiresCredential: true, capabilities: ['ssh:preflight','ssh:read','ssh:moderation','ssh:content','ssh:backup'],
   },
   'ssh-content': {
     projectId: 'morkahja', kind: 'ssh-content', transport: 'local',

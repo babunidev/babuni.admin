@@ -1,4 +1,8 @@
 # Babuni Admin — Development Journal
+## 2026-12-04 — A backup in one click
+
+I wanted to download a copy of the Morkahja database from the admin with one click, and to be reminded once a week. My administrator database role is deliberately too narrow to dump everything, so Claude Code (Claude Opus 5.5) did not widen it. Instead it wrote a one-time server setup that I run with sudo: a fixed root-owned dump command, and a sudo rule that lets my login run only that command as `postgres`. The admin calls that command over SSH and hands the file to my browser's downloads. It also remembers when I last did it, and a reminder appears on the Morkahja pages after seven days. **Verification:** 152/152 tests, lint and build. In the browser with test data, the reminder appeared and the download arrived. It has not run on the real server yet; that needs the setup script first.
+
 ## 2026-12-03 — Social in the editor
 
 Morkahja got a sixth encounter family today, Social, and a new kind of item and skill for music, Performance. Claude Code (Claude Opus 5.5) added both to the encounter editor: "6 — Social" in the type list, and one Social group of solution types holding Speechcraft, Inspiration and Performance, so I find them together.

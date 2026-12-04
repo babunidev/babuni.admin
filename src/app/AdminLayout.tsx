@@ -3,6 +3,7 @@ import { Sidebar } from './Sidebar'
 import { MorkahjaImageCacheController } from './MorkahjaImageCacheController'
 import { TopBar as MorkahjaTopBar } from '../features/morkahja/components/MorkahjaTopBar'
 import { BabuniDevTopBar } from './BabuniDevTopBar'
+import { DatabaseBackupReminder } from '../features/morkahja/components/DatabaseBackup'
 import { MetaTopBar } from './MetaTopBar'
 import { LocalServiceBanner } from './LocalServiceBanner'
 import { isMetaPath, workspaceForPath } from './navigation'
@@ -41,6 +42,7 @@ export function AdminLayout() {
             ? <MetaTopBar title="Babuni Admin" subtitle={isProjects ? 'Project Manager · all projects' : 'Connection · servers and credentials'} />
             : isBabuniDev ? <BabuniDevTopBar /> : <MorkahjaTopBar />}
           <main className="scrollbar-thin flex-1 overflow-y-auto p-4 lg:p-6">
+            {!isMeta && !isBabuniDev && <DatabaseBackupReminder />}
             <Outlet />
           </main>
         </div>

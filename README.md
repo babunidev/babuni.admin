@@ -12,7 +12,7 @@ Above the workspaces, **Project Manager** (first button in the sidebar) lists ev
 
 ### Morkahja
 
-The established workspace covers server overview, player inspection and moderation, content browsing and local artwork previews. A restricted, operator-approved PostgreSQL view supports read-only player and activity summaries. The Content workspace also includes a persistent local WebP image cache and incremental synchronization.
+The established workspace covers server overview, player inspection and moderation, content browsing and local artwork previews. A restricted, operator-approved PostgreSQL view supports read-only player and activity summaries. The Content workspace also includes a persistent local WebP image cache and incremental synchronization. **Back up database** downloads a `pg_dump` of the live Morkahja database with one click and reminds you weekly; it needs a one-time server setup (`scripts/morkahja-db-backup-setup.py`, see [Decisions](docs/DECISIONS.md)).
 
 Different operations have different trust levels. A successful connection or read-only query must **never** be mistaken for permission to mutate live player data or game files. Game-side live-content writes remain deferred pending the separately developed game's content architecture.
 

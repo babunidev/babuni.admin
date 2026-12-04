@@ -31,7 +31,7 @@ test('project capabilities deny remote adapters and any current write capability
     assert.equal(hasCapability({projectId:'babuni-dev',kind:'remote-publish'},'website:probe'),true)
     assert.equal(hasCapability({projectId:'morkahja',kind:'github'},'github:probe'),false)
     assert.deepEqual(specForProfile({projectId:'morkahja',kind:'postgres-ssh-moderation'}).capabilities,
-      ['ssh:preflight','ssh:read','ssh:moderation','ssh:content'])
+      ['ssh:preflight','ssh:read','ssh:moderation','ssh:content','ssh:backup'])
     assert.deepEqual(specForProfile({projectId:'morkahja',kind:'ssh-content'}).capabilities,
       ['ssh:preflight','ssh:content'])
     assert.equal(hasCapability(local,'local:write'),false)

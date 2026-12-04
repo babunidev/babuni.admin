@@ -103,3 +103,17 @@ export async function localConnectionStream<T>(path:string,data:unknown,onStep:(
     if (chunk.done) throw new Error('INVALID_SERVICE_RESPONSE')
   }
 }
+
+/** POST that answers with a file: resolves with its bytes and suggested name. */
+export async function localConnectionDownload(path:string):Promise<{blob:Blob;fileName:string;headers:Headers}> {
+  const result=await request('POST',path,undefined,'application/octet-stream, application/json')
+  if (!result.ok || !result.headers.get('Content-Type')?.includes('application/octet-stream')) {
+    let value:ServiceAnswer
+    try {value=await result.json() as typeof value}
+    catch {throw new Error('INVALID_SERVICE_RESPONSE')}
+    settle<never>(result.ok?500:result.status,value)
+  }
+  reportLocalService(true)
+  const name=/filename="([A-Za-z0-9._-]{1,120})"/.exec(result.headers.get('Content-Disposition')||'')?.[1]
+  return {blob:await result.blob(),fileName:name||'download.bin',headers:result.headers}
+}

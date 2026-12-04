@@ -9,6 +9,7 @@ import { localConnectionApi } from '../../../shared/services/localConnectionClie
 import { activateMorkahjaConnection } from '../../../shared/services/morkahjaConnection'
 import { WorkspaceTabs } from '../../../app/WorkspaceTabs'
 import { workspaceById } from '../../../app/navigation'
+import { DatabaseBackupButton } from './DatabaseBackup'
 
 export function TopBar() {
   const toggleSidebar = useUiStore((s) => s.toggleSidebar)
@@ -92,6 +93,7 @@ export function TopBar() {
         >
           {adminConfigured ? 'Morkahja administrator' : getApiDisplayLabel()}
         </span>
+        {adminConfigured && <DatabaseBackupButton />}
         <StatusBadge value={linkTone} label={linkLabel} />
         {!adminConfigured && server && <StatusBadge value={server.state} />}
         {!adminConfigured && <span className="hidden text-fog md:inline">
