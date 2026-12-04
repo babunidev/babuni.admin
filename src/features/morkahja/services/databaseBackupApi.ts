@@ -46,6 +46,7 @@ const messages: Record<string, string> = {
   ADMIN_CONNECTION_MISSING: 'No Morkahja administrator connection. Set it up on the Connection page.',
   SSH_AUTH_REJECTED: 'The server refused the SSH key. Load it into the SSH agent and try again.',
   SSH_HOST_UNREACHABLE: 'The server could not be reached.',
+  NOT_FOUND: 'The local service is older than this page. Stop npm run dev with Ctrl+C and start it again.',
   LOCAL_SERVICE_UNAVAILABLE: 'Babuni Admin is offline. Start it again.',
 }
 export function backupErrorMessage(code: string): string {
