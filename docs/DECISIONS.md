@@ -421,7 +421,7 @@ To make the reuse terms explicit, I approved MIT for original administration sof
 
 **Alternatives not taken:** granting `pg_read_all_data` to `babuni_admin` (widens the role every moderation operation checks) or a second database login (against the single-administrator decision of 2026-11-06).
 
-**AI contribution:** Claude Code (Claude Opus 5.5) designed and implemented this; not yet run on the real server.
+**AI contribution:** Claude Code (Claude Opus 5.5) designed and implemented this and, on Babuni's request, installed it on the server the same day (verified: dump works without a password, arguments and other sudo commands are refused).
 
 ## 2026-11-16 — GitHub history is the content backup
 
