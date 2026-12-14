@@ -6,6 +6,8 @@ This is the one list of what is still open. The dated sections below stay as his
 
 ### Babuni Dev (active priority)
 
+- [ ] **Visitor statistics (2026-12-14):** implement the local-only aggregate visitor/navigation dashboard and scoped read interface, coordinate explicit collector activation and consistent publish build setting. Website implementation is on main; see [developer brief](BRIEF_BABUNI_VISITOR_STATISTICS.md). No individual visitor tracking.
+
 - [x] One-click publishing: the Overview checks everything on open and **Publish everything** pulls, pushes and publishes (2026-11-10).
 - [x] Verify the first real **Publish everything** on Nobara: release `20261110-052014-6f4f44a-site` (46 files), snapshot commit `6f4f44a` for babuni.admin and eldgrim, previous release `20261110-051242-a215af6-site` kept for rollback (2026-11-10, operator screenshots; live `release.txt` confirmed).
 - [x] The four public repositories that were missing are now connected on the website (done in the babuni.dev repository on 2026-11-10); `azeroth-moments` and `Ethera` followed the same day (babuni.dev commits `6e39da7`, `8c8b747`, live in release `20261110-054329-8c8b747-site`).
