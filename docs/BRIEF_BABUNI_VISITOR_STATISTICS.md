@@ -1,7 +1,7 @@
 # Babuni Dev — Visitor statistics dashboard
 
 **Date:** 2026-12-14
-**Status:** Admin Statistics tab, report command and build setting implemented in source on 2026-12-14 (see CHANGELOG); report command installation and collector activation on the server not done or verified.
+**Status:** Live since 2026-12-14. Statistics tab, report command and build setting in Babuni Admin; report command installed, collector and Nginx address active, live release `20261214-212859-1484866-site` sends events, first counts read back the same evening. The daily GitHub publish also builds with statistics on (babuni.dev `1816641`).
 **Creative direction:** Babuni wants to see whether people visit the portfolio and which projects and sections they explore, without identifying or following individuals. Babuni will publish through the local admin tool. ChatGPT (GPT-6.2) prepared the website counters and this handoff.
 
 ## Source and deployment contract

@@ -8,9 +8,9 @@ This is the one list of what is still open. The dated sections below stay as his
 
 - [ ] **Visitor statistics (2026-12-14):** implement the local-only aggregate visitor/navigation dashboard and scoped read interface, coordinate explicit collector activation and consistent publish build setting. Website implementation is on main; see [developer brief](BRIEF_BABUNI_VISITOR_STATISTICS.md). No individual visitor tracking.
   - [x] Statistics tab, read-only report command and one saved build setting for every publish (2026-12-14, in source; 169/169 tests).
-  - [ ] Install the report command on the server (`scripts/babuni-statistics-report.py --install`) and read real counts in the tab.
-  - [ ] Collector and Nginx activation on the server (website repository, `docs/VISITOR_STATISTICS.md`), then turn the build setting on and publish.
-  - [ ] Decide what the daily GitHub publish job does with statistics; today it builds with them off and would switch counting off again.
+  - [x] Report command installed on the server; collector running, Nginx event address configured (2026-12-14).
+  - [x] Build setting turned on and published: live release `20261214-212859-1484866-site` sends events, and the first counts arrived the same evening (2026-12-14, report read over the deploy login).
+  - [x] Daily GitHub publish job builds with statistics on too (babuni.dev commit `1816641`), so it no longer switches counting off.
 
 - [x] One-click publishing: the Overview checks everything on open and **Publish everything** pulls, pushes and publishes (2026-11-10).
 - [x] Verify the first real **Publish everything** on Nobara: release `20261110-052014-6f4f44a-site` (46 files), snapshot commit `6f4f44a` for babuni.admin and eldgrim, previous release `20261110-051242-a215af6-site` kept for rollback (2026-11-10, operator screenshots; live `release.txt` confirmed).
