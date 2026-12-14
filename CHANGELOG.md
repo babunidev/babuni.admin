@@ -1,5 +1,14 @@
 # Babuni Admin — Changelog
 
+## 2026-12-14 — Statistics tab for babuni.dev
+
+- **Babuni's direction:** show the website's visitor statistics in the admin (`docs/BRIEF_BABUNI_VISITOR_STATISTICS.md`). Claude Code (Claude Opus 5.5).
+- New **Statistics** tab in the babuni.dev workspace shows page views for today, 7 and 30 days and all time, a daily chart, and ranked project, section, reader and About openings for a chosen range (today, 7, 30, 90, 365 days, all time). Names come from the website checkout. Counts are labelled as openings, not visitors.
+- `scripts/babuni-statistics-report.py`: one read-only server command with no arguments, run by the website deploy login through one exact sudo rule. It opens the collector's SQLite read-only (never creating it) and prints only day, kind, project, module and count, plus yes/no facts: collector running, Nginx event address, live release sends events. Babuni installs it once with `--install`.
+- `local-service/portfolioStatistics.mjs` and `POST /portfolio/statistics`: fixed SSH command, strict validation, five-minute cache, one read at a time, fixed error codes.
+- One saved build setting (`~/.config/babuni-admin/portfolio-build.json`, `POST /portfolio/build-settings`) decides `PUBLIC_VISITOR_STATISTICS` for every site check, publish and Publish everything, so they always build alike; it is off until Babuni turns it on, and a publish needs a new check if it changed in between. The tab warns that the daily GitHub publish job builds with statistics off.
+- Verification: 169/169 tests (10 new), lint and build. The report also read a database written by the website's own collector. Not yet run on the server: the report command is not installed there.
+
 ## 2026-12-14 — Portfolio statistics planning (documentation only)
 
 - Record Babuni's request for a local privacy-friendly visitor statistics dashboard and the website collector integration contract in the roadmap, concept and developer brief. ChatGPT (GPT-6.2) prepared the documentation; no admin runtime changes or server activation.

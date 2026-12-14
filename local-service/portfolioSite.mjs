@@ -3,6 +3,7 @@ import { readFile, stat } from 'node:fs/promises'
 import { join } from 'node:path'
 import { checkoutPath } from './portfolioDocuments.mjs'
 import { withPublishLock } from './publishLock.mjs'
+import { readBuildSettings, siteBuildEnv } from './portfolioBuildSettings.mjs'
 
 // Documents from the other connected repositories reach the website in three
 // fixed steps, each run from the babuni.dev checkout with a fixed argument list:
@@ -243,18 +244,22 @@ export async function runSitePublish(apply = false, checkout = checkoutPath()) {
       try { await git(['fetch', '-q', 'origin', 'main'], checkout, 60000) } catch { throw new Error('FETCH_FAILED') }
       const origin = await git(['rev-parse', '--short', 'origin/main'], checkout)
       if (origin !== lastSiteCheck.commit) throw new Error('ORIGIN_MOVED')
+      if ((await readBuildSettings()).visitorStatistics !== lastSiteCheck.visitorStatistics) throw new Error('CHECK_REQUIRED')
     }
     return siteUnlocked(apply, checkout)
   })
 }
 
 async function siteUnlocked(apply, checkout) {
+  // The saved build choice, read for every check and publish so both build alike.
+  const settings = await readBuildSettings()
   const run = await runScript(join(checkout, 'scripts/publish-site.sh'), apply ? ['--apply'] : [],
-    { cwd: checkout, timeout: 20 * 60000 })
+    { cwd: checkout, timeout: 20 * 60000, env: siteBuildEnv(settings) })
   const parsed = parseSiteOutput(run.out)
+  const visitorStatistics = settings.visitorStatistics
   if (run.code === 0) {
-    lastSiteCheck = apply || !parsed.commit ? null : { commit: parsed.commit, at: Date.now() }
-    return { ok: true, apply, ...parsed }
+    lastSiteCheck = apply || !parsed.commit ? null : { commit: parsed.commit, at: Date.now(), visitorStatistics }
+    return { ok: true, apply, visitorStatistics, ...parsed }
   }
   lastSiteCheck = null
   let error = 'PUBLISH_FAILED'
@@ -264,7 +269,7 @@ async function siteUnlocked(apply, checkout) {
   else if (run.code === 4) error = 'BUILD_FAILED'
   else if (run.code === 5) error = 'VERIFY_FAILED'
   else if (parsed.creating) error = 'PUBLISH_UNVERIFIED'
-  return { ok: false, apply, error, ...parsed }
+  return { ok: false, apply, error, visitorStatistics, ...parsed }
 }
 
 // ---- One-page status and one-click publish (creative decision, 2026-11-10) ----

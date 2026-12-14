@@ -18,11 +18,12 @@ Different operations have different trust levels. A successful connection or rea
 
 ### Babuni Dev
 
-The portfolio workspace is no longer only a connection prototype. Its **Overview**, **Documents**, **Repositories** and **Connection** pages support distinct publishing and checking jobs:
+The portfolio workspace is no longer only a connection prototype. Its **Overview**, **Documents**, **Repositories**, **Statistics** and **Connection** pages support distinct publishing and checking jobs:
 
 - **Connection** checks the approved GitHub identity, public HTTPS site and fixed deployed-file access. These tests are read-only.
 - **Documents** checks and publishes supported `babuni.dev` documents through a fixed, guarded publishing workflow. It is not a general-purpose Markdown editor.
 - **Repositories** checks connected projects for updated documents, pulls their reviewed snapshots into the portfolio checkout, and provides separate guarded commit/push and site-publish steps.
+- **Statistics** shows the website's aggregate page views and openings (no individual visitors) through one read-only server command, and whether collection is actually running.
 - **Overview** includes **Publish everything** for the combined check, snapshot, push and deployment process, along with a separate checked cleanup of old website releases.
 
 The creative verified the first complete **Publish everything** flow on Nobara on **10 November 2026**, including an updated live release. The old-release cleanup was also exercised with a later verification of the live site. This is evidence for those specific executions, not unrestricted publishing authority or proof that all future deployments will succeed.

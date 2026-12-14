@@ -1,7 +1,7 @@
 # Babuni Dev — Visitor statistics dashboard
 
 **Date:** 2026-12-14
-**Status:** Planned admin implementation; website source committed to main, server activation not verified.
+**Status:** Admin Statistics tab, report command and build setting implemented in source on 2026-12-14 (see CHANGELOG); report command installation and collector activation on the server not done or verified.
 **Creative direction:** Babuni wants to see whether people visit the portfolio and which projects and sections they explore, without identifying or following individuals. Babuni will publish through the local admin tool. ChatGPT (GPT-6.2) prepared the website counters and this handoff.
 
 ## Source and deployment contract

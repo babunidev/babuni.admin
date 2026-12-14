@@ -3,6 +3,7 @@ import { AdminLayout } from './app/AdminLayout'
 import { OverviewPage } from './features/babuni-dev/pages/OverviewPage'
 import { DocumentsPage } from './features/babuni-dev/pages/DocumentsPage'
 import { RepositoriesPage } from './features/babuni-dev/pages/RepositoriesPage'
+import { StatisticsPage } from './features/babuni-dev/pages/StatisticsPage'
 import { ContentPage } from './features/morkahja/pages/ContentPage'
 import { DashboardPage } from './features/morkahja/pages/DashboardPage'
 import { ReadOnlyDashboardPage } from './features/morkahja/pages/ReadOnlyDashboardPage'
@@ -30,6 +31,7 @@ export default function App() {
           <Route path="babuni-dev" element={<OverviewPage />} />
           <Route path="babuni-dev/documents" element={<DocumentsPage />} />
           <Route path="babuni-dev/repositories" element={<RepositoriesPage />} />
+          <Route path="babuni-dev/statistics" element={<StatisticsPage />} />
           <Route path="*" element={<Navigate to="/" replace />} />
         </Route>
       </Routes>

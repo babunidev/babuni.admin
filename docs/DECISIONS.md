@@ -1,4 +1,12 @@
 # Babuni Admin — Decisions and Alternatives
+## 2026-12-14 — How the admin reads visitor statistics
+
+**Creative direction:** See whether babuni.dev is visited and what people open there, in the admin, without following anyone.
+
+**Decision:** The server runs one root-owned command with no arguments (`/usr/local/sbin/babuni-statistics-report`), which the website deploy login `babunideploy` may run through one exact sudo rule. Root is needed only because the collector's database lives in its service account's private directory. The command opens the database read-only and returns every aggregate row (day, kind, project, module, count); the admin works out every range itself, so the browser never reaches the server's command line and one read serves every range. The same command reports whether the collector runs, whether Nginx has the event address and whether the live release sends events, so the tab can say "not collecting" instead of showing zeros. Whether the website is built with statistics is one saved admin setting read by every check and publish, instead of a shell variable that a restart can lose.
+
+**Alternatives not taken:** The collector's own `report --days N` (it creates the database when missing and would need an argument through sudo). A public or loopback HTTP read address (the brief forbids a public read endpoint, and a tunnel adds a second moving part). Making the database group-readable for the deploy login (it would change the collector's private state directory). Changing the daily GitHub publish job (Babuni reviews that first).
+
 ## 2026-11-19 — Projects overview and which project asks for revision
 
 **Creative direction:** One overview above the workspaces, reached from the bottom left, of every project on the website: recent commits, the latest changelog entry, and the roadmap, devlog and other documents readable in place. The oldest project should ask for revision and be highlighted.

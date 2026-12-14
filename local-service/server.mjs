@@ -10,6 +10,8 @@ import {
 } from './portfolioSite.mjs'
 import { publishLockHolder } from './publishLock.mjs'
 import { planReleaseCleanup, applyReleaseCleanup } from './portfolioReleases.mjs'
+import { portfolioStatistics, isStatisticsActive } from './portfolioStatistics.mjs'
+import { readBuildSettings, writeBuildSettings } from './portfolioBuildSettings.mjs'
 import { documentDiff } from './portfolioDiff.mjs'
 import { projectOverview, projectDocuments, projectDocument } from './projectOverview.mjs'
 import { connectLocal, disconnectLocal } from './connectionLifecycle.mjs'
@@ -203,6 +205,24 @@ const server=createServer(async(req,res)=>{
         return send(res,409,{error:code})
       }
     }
+    // babuni.dev visitor statistics: one fixed read-only report command on the
+    // server, aggregate counts only. The browser picks one of the fixed ranges.
+    if (req.method==='POST' && path==='/portfolio/statistics') {
+      const input=await body(req)
+      const admins=registry.list().filter(p=>p.projectId==='morkahja' && p.kind==='postgres-ssh-moderation')
+      if(admins.length!==1)return send(res,200,{ok:false,error:'ADMIN_CONNECTION_MISSING',build:await readBuildSettings()})
+      const range=typeof input?.range==='string'?input.range:'30d'
+      const result=await portfolioStatistics(admins[0],{range,refresh:input?.refresh===true})
+      // A server-side failure is an answer, not a local service fault: 200 with ok:false.
+      return send(res,result.error==='RANGE_INVALID'?400:200,result)
+    }
+    // The saved website build choice (statistics on or off for every check and publish).
+    if (req.method==='POST' && path==='/portfolio/build-settings') {
+      const input=await body(req)
+      if(typeof input?.visitorStatistics!=='boolean')return send(res,400,{error:'SETTING_INVALID'})
+      if(publishLockHolder())return send(res,409,{error:'PUBLISH_BUSY'})
+      return send(res,200,await writeBuildSettings({visitorStatistics:input.visitorStatistics}))
+    }
     // Projects overview above the workspaces: website project list from the
     // babuni.dev checkout, commits and Markdown read live from GitHub. Read-only.
     const projectRoutes={
@@ -264,7 +284,7 @@ const server=createServer(async(req,res)=>{
       if(all.filter(p=>p.projectId==='morkahja' && p.kind==='postgres-ssh-moderation').length!==1) {
         return send(res,409,{error:'ADMIN_CONNECTION_MISSING'})
       }
-      if(isSshProbeActive() || isModerationActive() || isContentActive() || portfolioCheckActive)
+      if(isSshProbeActive() || isModerationActive() || isContentActive() || portfolioCheckActive || isStatisticsActive())
         return send(res,409,{error:'REMOTE_PROBE_BUSY'})
       const legacy=all.filter(p=>p.projectId==='morkahja' && p.kind==='postgres-ssh')
       for(const profile of legacy) {
