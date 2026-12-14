@@ -1,4 +1,8 @@
 # Babuni Admin — Development Journal
+## 2026-12-14 — Seeing interest in the portfolio
+
+To understand which creative work visitors explore, I asked for simple visit and navigation counts without individual tracking. ChatGPT (GPT-6.2) prepared the website implementation on main and recorded a developer brief for the local Babuni Dev workspace. Publication remains my choice through Babuni Admin; the dashboard, collector setup and live verification are still pending.
+
 ## 2026-12-04 — Charges back without waiting for 03:00
 
 Morkahja's racial and role skills are becoming permanent, with charges that refill at 03:00. To test that and to help a stuck player, I asked for buttons that refill them now, for one avatar or for everyone. The game does the refilling itself; Claude Code (Claude Opus 5.5) built the buttons that ask it to. On the live server they go through one fixed command that runs as the game's own user, so the game's admin key never leaves the server. Locally, the admin gives the game a fresh key each time it starts it. Every press is written to a small action log. **Verification:** 159/159 tests, lint and build. On my local game a spent skill came back to its level, and "all" refilled 51 avatars. It isn't live yet: the game release and a one-time server setup come first.
