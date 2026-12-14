@@ -1,4 +1,8 @@
 # Babuni Admin — Changelog
+
+## 2026-12-14 — Portfolio statistics planning (documentation only)
+
+- Record Babuni's request for a local privacy-friendly visitor statistics dashboard and the website collector integration contract in the roadmap, concept and developer brief. ChatGPT (GPT-6.2) prepared the documentation; no admin runtime changes or server activation.
 ## 2026-12-04 — Restore skill charges (Morkahja D-081)
 
 - **Babuni's direction:** `docs/BRIEF_MORKAHJA_SKILL_RESTORE_BUTTON.md`: buttons that restore permanent skill charges now instead of at 03:00, for one avatar and for all, through the game's own admin endpoints. Claude Code (Claude Opus 5.5).
