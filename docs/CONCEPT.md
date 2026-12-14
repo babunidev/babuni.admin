@@ -27,7 +27,7 @@ The planned workspace would let me browse projects/modules, pull one source docu
 
 Publication must update dependent views together: module bodies, previews, indexes and the site's readable/searchable pages. A successful GitHub commit alone must not be presented as proof that the VPS serves the new revision.
 
-## Private portfolio statistics — planned (2026-12-14)
+## Private portfolio statistics — live (2026-12-14)
 
 Knowing whether visitors explore my work and which projects or sections they open would be useful, without knowing who those visitors are. Babuni Admin should display only aggregate daily counts from the website's private collector. The dashboard belongs in the local Babuni Dev workspace, not on the public website. See [developer brief](BRIEF_BABUNI_VISITOR_STATISTICS.md).
 

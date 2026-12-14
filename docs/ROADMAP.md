@@ -6,7 +6,7 @@ This is the one list of what is still open. The dated sections below stay as his
 
 ### Babuni Dev (active priority)
 
-- [ ] **Visitor statistics (2026-12-14):** implement the local-only aggregate visitor/navigation dashboard and scoped read interface, coordinate explicit collector activation and consistent publish build setting. Website implementation is on main; see [developer brief](BRIEF_BABUNI_VISITOR_STATISTICS.md). No individual visitor tracking.
+- [x] **Visitor statistics (2026-12-14, live):** implement the local-only aggregate visitor/navigation dashboard and scoped read interface, coordinate explicit collector activation and consistent publish build setting. Website implementation is on main; see [developer brief](BRIEF_BABUNI_VISITOR_STATISTICS.md). No individual visitor tracking.
   - [x] Statistics tab, read-only report command and one saved build setting for every publish (2026-12-14, in source; 169/169 tests).
   - [x] Report command installed on the server; collector running, Nginx event address configured (2026-12-14).
   - [x] Build setting turned on and published: live release `20261214-212859-1484866-site` sends events, and the first counts arrived the same evening (2026-12-14, report read over the deploy login).
