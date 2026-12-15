@@ -34,6 +34,17 @@ For implementation and verification details, see [architecture](docs/ARCHITECTUR
 
 ## Run it locally
 
+### As a desktop program
+
+```sh
+npm install
+scripts/install-desktop-app.sh   # once: launcher, menu entry and icon
+```
+
+Then start **Babuni Admin** from the application menu (or `babuni-admin`, or `npm run app`). It opens in its own window, starts the local service itself (UI `127.0.0.1:5280`, service `127.0.0.1:5291`), rebuilds the UI after source changes and stops everything when the window closes. The log is `~/.local/state/babuni-admin/desktop.log`.
+
+### For development
+
 From the repository root:
 
 ```sh

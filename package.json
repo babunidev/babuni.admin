@@ -1,11 +1,16 @@
 {
   "name": "arcanitebrothers",
   "author": "Babuni.dev",
+  "productName": "Babuni Admin",
+  "description": "Local administration app for Babuni projects",
   "private": true,
   "version": "0.0.0",
   "type": "module",
+  "main": "desktop/main.mjs",
+  "desktopName": "babuni-admin.desktop",
   "scripts": {
     "dev": "node scripts/dev-local.mjs",
+    "app": "electron .",
     "dev:ui": "vite",
     "build": "tsc -b && vite build",
     "lint": "eslint .",
@@ -26,10 +31,10 @@
   "dependencies": {
     "@tailwindcss/vite": "^4.3.0",
     "@tanstack/react-query": "^5.100.14",
+    "pg": "^8.21.0",
     "react": "^19.2.6",
     "react-dom": "^19.2.6",
     "react-router-dom": "^7.15.1",
-    "pg": "^8.21.0",
     "tailwindcss": "^4.3.0",
     "zustand": "^5.0.13"
   },
@@ -40,6 +45,7 @@
     "@types/react": "^19.2.14",
     "@types/react-dom": "^19.2.3",
     "@vitejs/plugin-react": "^6.0.1",
+    "electron": "^45.7.0",
     "eslint": "^10.3.0",
     "eslint-plugin-react-hooks": "^7.1.1",
     "eslint-plugin-react-refresh": "^0.5.2",

@@ -1,5 +1,15 @@
 # Babuni Admin — Changelog
 
+## 2026-12-15 — Babuni Admin as its own desktop program
+
+- **Babuni's direction:** Babuni Admin should no longer open in the browser but be its own program, launched like any other on Linux; size does not matter. Claude Code (Claude Opus 5.5).
+- `desktop/main.mjs` (Electron 45, new dev dependency): one app window with the stone B icon, its own title and taskbar entry. It starts the existing local service with the system Node (as `npm run dev` does), on fixed loopback ports 5280 (UI) and 5291 (service), so `npm run dev` on 5180/5191 can still run alongside. Only one copy runs; launching again brings the window forward. Closing the window stops the service. Links to GitHub or the website open in the normal browser; the window only shows the local UI and refuses browser permissions (camera, notifications…). A small menu (Alt) has reload, zoom and developer tools. The log goes to `~/.local/state/babuni-admin/desktop.log`.
+- `local-service/uiGateway.mjs` (new): serves the built UI from `dist/` and does what Vite's dev server did for the app: the same per-run session check as `vite/localSessionGuard.ts`, then forwards `/local-connections-api` to the service with the service key, passing on only five request headers. Paths stay inside `dist/`; pages carry a Content-Security-Policy.
+- `desktop/buildCheck.mjs`: at start the app rebuilds `dist/` (`vite build`, a few seconds, with an "Updating" splash) whenever a source file is newer than the last build, so a `git pull` or an edit shows up on the next start.
+- `scripts/install-desktop-app.sh`: installs the `babuni-admin` launcher, the menu entry and the icon in the home directory. The old browser launcher was kept as `~/.local/bin/babuni-admin.browser-launcher.bak`. `npm run app` starts the program from the checkout.
+- The two legacy Vite plugins (local content files, direct `DATABASE_URL`) only exist under `npm run dev`; neither was switched on in this setup.
+- Verification: 173/173 tests (4 new: gateway files and path confinement, session and forwarding rules, token check, rebuild check), lint, typecheck. Started from the menu entry on Nobara/KDE: window opened, service and UI answered, a second launch focused the window, closing stopped both processes. Screenshot from an empty test connection list: `~/Pictures/Development Screenshots/babuni.admin/2026-12-15/2026-12-15-desktop-app-window.png`.
+
 ## 2026-12-14 — Statistics tab for babuni.dev
 
 - **Babuni's direction:** show the website's visitor statistics in the admin (`docs/BRIEF_BABUNI_VISITOR_STATISTICS.md`). Claude Code (Claude Opus 5.5).

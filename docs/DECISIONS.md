@@ -1,4 +1,12 @@
 # Babuni Admin — Decisions and Alternatives
+## 2026-12-15 — A desktop program with Electron
+
+**Creative direction:** Babuni Admin should be its own program, not a browser tab; a large app is fine.
+
+**Decision:** Electron runs from the checkout (`npm run app`, menu entry via `scripts/install-desktop-app.sh`). It keeps the loopback HTTP design: the app serves the built UI and forwards to the unchanged local service, so every existing origin, session and service-key check still applies and nothing listens beyond 127.0.0.1. The service runs on the system Node, because it starts child scripts with its own `process.execPath`. The app rebuilds the UI when sources are newer than the last build.
+
+**Alternatives not taken:** An app-mode browser window (`--app=`), which still is the browser. Tauri, which would need Rust and still run Node beside it. Packaging as AppImage or Flatpak: the admin works on the checkout itself (repository status, publishing, Morkahja dev stack), so a separate installed copy would drift from it. Replacing the HTTP layer with Electron IPC: a large rewrite of every client and check for no visible gain.
+
 ## 2026-12-14 — How the admin reads visitor statistics
 
 **Creative direction:** See whether babuni.dev is visited and what people open there, in the admin, without following anyone.
