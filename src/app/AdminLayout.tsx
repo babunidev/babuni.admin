@@ -39,7 +39,7 @@ export function AdminLayout() {
         </div>
         <div className="flex min-w-0 flex-1 flex-col">
           {isMeta
-            ? <MetaTopBar title="Babuni Admin" subtitle={isProjects ? 'Project Manager · all projects' : 'Connection · servers and credentials'} />
+            ? <MetaTopBar title="Babuni Admin" subtitle={isProjects ? 'Project Manager · all projects' : pathname.startsWith('/sessions') ? 'Claude Sessions · session groups' : 'Connection · servers and credentials'} />
             : isBabuniDev ? <BabuniDevTopBar /> : <MorkahjaTopBar />}
           <main className="scrollbar-thin flex-1 overflow-y-auto p-4 lg:p-6">
             {!isMeta && !isBabuniDev && <DatabaseBackupReminder />}

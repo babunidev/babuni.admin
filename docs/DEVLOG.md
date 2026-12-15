@@ -1,4 +1,8 @@
 # Babuni Admin — Development Journal
+## 2026-12-15 — My session groups
+
+I work with several Claude Code sessions per project at once, so I asked for groups of them that open together from the admin. Claude Code (Claude Opus 5.5) added a **Claude Sessions** page: it shows every saved session with its name, title and project, which ones are open, and which are about to be cleaned up. I put sessions into named groups, and **Open group** opens one Konsole window with a tab per session, each resuming its session in its project folder and staying open as a shell afterwards. Already open sessions are skipped. **Verification:** 178/178 tests, lint and typecheck; opened a mock group in Konsole and checked the tab names and folders. While I was working in Analubia, I asked Claude to test elsewhere; one stray screenshot of my browser was deleted and the rest of the testing used the babuni.admin folder.
+
 ## 2026-12-15 — Its own program
 
 Opening the admin in a browser tab never felt right, so I asked for Babuni Admin to become its own program. Claude Code (Claude Opus 5.5) wrapped it in Electron: it now opens from the KDE menu in its own window with the stone B from my logo as its icon, starts its local service itself and stops it when I close the window. After a `git pull` it rebuilds itself on the next start. The service and every safety check are unchanged; a small loopback server inside the app now does the job the Vite dev server did. **Verification:** 173/173 tests, lint and typecheck; started from the menu entry, second launch focused the window, closing stopped everything. Screenshot from an empty test setup: `2026-12-15-desktop-app-window.png`. Next on the list: Claude Code session groups that open from the admin.

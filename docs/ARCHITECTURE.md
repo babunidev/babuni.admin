@@ -1,5 +1,9 @@
 # Babuni Admin — Architecture
 
+## Claude Code session groups (2026-12-15)
+
+`/sessions` (`src/features/sessions`) calls the local service. `local-service/claudeSessions.mjs` lists `~/.claude/projects/*/<uuid>.jsonl`, reading at most the first 256 KB (folder) and last 512 KB (latest `custom-title`/`agent-name`, `ai-title`, `last-prompt`), cached by size and time; running sessions come from `~/.claude/sessions/<pid>.json` when `/proc/<pid>/cmdline` names claude. Groups are validated (`[A-Za-z0-9-]` ids, name ≤ 60, ≤ 12 unique UUIDs, ≤ 40 groups) and written atomically to `~/.config/babuni-admin/session-groups.json`. Opening re-reads the listing, skips open, missing or out-of-home sessions, and spawns `konsole --separate --workdir <dir> -p LocalTabTitleFormat=<name> [--tabs-from-file <file>] -e scripts/claude-session-tab.sh <id>` without a shell. Overrides for tests: `BABUNI_CLAUDE_DIR`, `BABUNI_SESSION_GROUPS_FILE`.
+
 ## Desktop program (2026-12-15)
 
 `desktop/main.mjs` (Electron main process) starts `local-service/server.mjs` with the system Node and the same `launcherEnv` as `npm run dev`, on 127.0.0.1:5291, waits for `/health`, then starts `local-service/uiGateway.mjs` on 127.0.0.1:5280 and opens one sandboxed window (context isolation, no Node in the page) at that address. The gateway serves `dist/` (SPA fallback, confined to `dist/`, CSP) and, for `/local-connections-api`, applies the dev server's session rules and forwards to the service with `X-Babuni-Service-Key`. Before start, `desktop/buildCheck.mjs` compares the newest source time with `dist/.babuni-desktop-build` and runs `vite build` if needed. Single-instance lock; `before-quit` closes the gateway and stops the service. Override ports with `BABUNI_APP_UI_PORT` / `BABUNI_APP_SERVICE_PORT`. Log: `~/.local/state/babuni-admin/desktop.log`.

@@ -12,6 +12,7 @@ import { publishLockHolder } from './publishLock.mjs'
 import { planReleaseCleanup, applyReleaseCleanup } from './portfolioReleases.mjs'
 import { portfolioStatistics, isStatisticsActive } from './portfolioStatistics.mjs'
 import { readBuildSettings, writeBuildSettings } from './portfolioBuildSettings.mjs'
+import { listSessions, readGroups, writeGroups, openSessions, tools as sessionTools } from './claudeSessions.mjs'
 import { documentDiff } from './portfolioDiff.mjs'
 import { projectOverview, projectDocuments, projectDocument } from './projectOverview.mjs'
 import { connectLocal, disconnectLocal } from './connectionLifecycle.mjs'
@@ -222,6 +223,28 @@ const server=createServer(async(req,res)=>{
       if(typeof input?.visitorStatistics!=='boolean')return send(res,400,{error:'SETTING_INVALID'})
       if(publishLockHolder())return send(res,409,{error:'PUBLISH_BUSY'})
       return send(res,200,await writeBuildSettings({visitorStatistics:input.visitorStatistics}))
+    }
+    // Claude Code session groups (local PC only): list saved sessions, keep
+    // named groups, open a group as Konsole tabs with fixed commands.
+    if (req.method==='GET' && path==='/claude-sessions') {
+      const list=await listSessions()
+      // A damaged groups file is reported, not overwritten or answered as 5xx.
+      const groups=await readGroups().then(g=>({groups:g}),e=>({groups:[],groupsError:e.message}))
+      const found=sessionTools()
+      return send(res,200,{...list,...groups,konsole:Boolean(found.konsole),claude:Boolean(found.claude)})
+    }
+    if (req.method==='POST' && path==='/claude-sessions/groups') {
+      const input=await body(req,64*1024)
+      try { return send(res,200,{groups:await writeGroups(input?.groups)}) }
+      catch(error) { if(/^GROUP/.test(error.message))return send(res,400,{error:error.message}); throw error }
+    }
+    if (req.method==='POST' && path==='/claude-sessions/open') {
+      const input=await body(req)
+      try { return send(res,200,await openSessions(input?.sessions)) }
+      catch(error) {
+        if(['SESSIONS_INVALID','KONSOLE_MISSING','CLAUDE_MISSING'].includes(error.message))return send(res,400,{error:error.message})
+        throw error
+      }
     }
     // Projects overview above the workspaces: website project list from the
     // babuni.dev checkout, commits and Markdown read live from GitHub. Read-only.

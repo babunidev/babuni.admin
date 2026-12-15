@@ -1,4 +1,12 @@
 # Babuni Admin — Decisions and Alternatives
+## 2026-12-15 — How session groups open
+
+**Creative direction:** Save groups of Claude Code sessions and open a whole group from the admin.
+
+**Decision:** Konsole, one window per group with a tab per session (all but the last from a `--tabs-from-file` file, the last with `-e`, so Konsole adds no empty tab). Every tab runs the fixed `scripts/claude-session-tab.sh <id>`; Konsole's tabs file does not handle quoted commands, and the script also keeps the tab open as a shell after Claude Code ends. Open sessions are recognised from Claude Code's own `~/.claude/sessions/<pid>.json` plus a live process check, and skipped.
+
+**Alternatives not taken:** tmux (as in the launcher note; not installed, and Konsole is already the desktop terminal). Konsole D-Bus to add tabs to an existing window (depends on whichever window is active). Background sessions (`claude --bg`): different workflow from interactive tabs. Free-form commands or flags per session: the page would become a command runner.
+
 ## 2026-12-15 — A desktop program with Electron
 
 **Creative direction:** Babuni Admin should be its own program, not a browser tab; a large app is fine.

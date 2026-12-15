@@ -20,7 +20,7 @@ export const workspaceById = (id: WorkspaceId): Workspace =>
 
 /** Pages above the workspaces, reached from the sidebar's own buttons. */
 export function isMetaPath(pathname: string): boolean {
-  return ['/projects', '/connections'].some(base => pathname === base || pathname.startsWith(base + '/'))
+  return ['/projects', '/sessions', '/connections'].some(base => pathname === base || pathname.startsWith(base + '/'))
 }
 
 // Workspace choice follows the URL, so refreshes, bookmarks and back/forward agree.

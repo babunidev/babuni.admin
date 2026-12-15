@@ -7,7 +7,7 @@ This is the one list of what is still open. The dated sections below stay as his
 ### Babuni Dev (active priority)
 
 - [x] **Desktop program (2026-12-15):** Babuni Admin runs as its own Electron window from the KDE menu, with its own icon, auto-rebuild and the unchanged local service.
-- [ ] **Claude Code session groups:** save groups of Claude Code sessions per project and open a whole group from the admin (Konsole tabs or tmux, fixed `claude --resume <checked id>` only).
+- [x] **Claude Code session groups (2026-12-15):** Claude Sessions page; groups saved locally; a group opens as named Konsole tabs, each running only `claude --resume <listed id>` in its project folder.
 
 - [x] **Visitor statistics (2026-12-14, live):** implement the local-only aggregate visitor/navigation dashboard and scoped read interface, coordinate explicit collector activation and consistent publish build setting. Website implementation is on main; see [developer brief](BRIEF_BABUNI_VISITOR_STATISTICS.md). No individual visitor tracking.
   - [x] Statistics tab, read-only report command and one saved build setting for every publish (2026-12-14, in source; 169/169 tests).

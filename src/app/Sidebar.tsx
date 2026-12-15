@@ -5,6 +5,7 @@ import { isMetaPath, workspaceById, workspaceForPath, type WorkspaceId } from '.
 // The sidebar chooses where to work; each workspace's own pages are tabs in its top bar.
 const places: ({ kind: 'meta'; to: string; label: string; icon: string } | { kind: 'workspace'; id: WorkspaceId; icon: string })[] = [
   { kind: 'meta', to: '/projects', label: 'Project Manager', icon: '◇' },
+  { kind: 'meta', to: '/sessions', label: 'Claude Sessions', icon: '❖' },
   { kind: 'workspace', id: 'babuni-dev', icon: '◈' },
   { kind: 'workspace', id: 'morkahja', icon: '✦' },
 ]

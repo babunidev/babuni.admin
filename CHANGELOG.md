@@ -1,5 +1,15 @@
 # Babuni Admin — Changelog
 
+## 2026-12-15 — Claude Code session groups
+
+- **Babuni's direction:** make groups of Claude Code project sessions in the admin and open a whole group with one click (from the launcher idea in `claude-multi-session-launcher.md`). Claude Code (Claude Opus 5.5).
+- New **Claude Sessions** page in the sidebar (next to Project Manager). It lists the sessions Claude Code saved on this PC (`~/.claude/projects/*/<id>.jsonl`) with their name (`/rename` or agent name), generated title, project folder and last use, marks sessions that are open right now (from `~/.claude/sessions/<pid>.json`, checked against the running process) and warns 7 days before Claude Code's cleanup (`cleanupPeriodDays`, default 30) would delete an unused transcript.
+- Groups: name, up to 12 sessions in tab order, saved in `~/.config/babuni-admin/session-groups.json` (mode 600, at most 40 groups). New, edit (search, reorder), delete with confirmation; deleting a group never touches the sessions. A damaged file is reported and left alone, and groups stay read-only until it is fixed.
+- **Open group** (or **Open** for one session) opens one Konsole window with a named tab per session. Each tab runs only `scripts/claude-session-tab.sh <session id>` in that session's project folder, which runs `claude --resume <id>` and then stays open as a normal shell. Sessions that are already open are skipped, so two windows never write one transcript. Ids must be listed transcripts, folders must be existing folders inside the home directory without `;`, and no command, flag or path from the page is passed on. The tabs file lives in a private runtime folder and is removed after 15 seconds.
+- `local-service/claudeSessions.mjs`, routes `GET /claude-sessions`, `POST /claude-sessions/groups`, `POST /claude-sessions/open`.
+- Not done: launch flags such as `--model` are not restored on resume (Claude Code does not keep them), and tmux is not used (not installed; Konsole was chosen).
+- Verification: 178/178 tests (5 new in `tests/claude-sessions.test.mjs`: listing, titles, open detection, expiry, group validation and private storage, fixed Konsole arguments, skips), lint, typecheck. In the desktop app with mock sessions: page and editor screenshots, and **Open group** opened one Konsole window with three tabs named after the sessions in the right folder, each resuming and then falling back to a shell. Screenshots: `2026-12-15-claude-sessions-groups.png`, `2026-12-15-claude-sessions-group-editor.png`, `2026-12-15-claude-sessions-konsole-tabs.png`.
+
 ## 2026-12-15 — Babuni Admin as its own desktop program
 
 - **Babuni's direction:** Babuni Admin should no longer open in the browser but be its own program, launched like any other on Linux; size does not matter. Claude Code (Claude Opus 5.5).

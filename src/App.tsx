@@ -10,6 +10,7 @@ import { ReadOnlyDashboardPage } from './features/morkahja/pages/ReadOnlyDashboa
 import { PlayersPage } from './features/morkahja/pages/PlayersPage'
 import { ConnectionsPage } from './pages/ConnectionsPage'
 import { ProjectsPage } from './features/projects/pages/ProjectsPage'
+import { SessionsPage } from './features/sessions/pages/SessionsPage'
 import { SettingsPage } from './pages/SettingsPage'
 
 export default function App() {
@@ -27,6 +28,7 @@ export default function App() {
           <Route path="connections" element={<ConnectionsPage />} />
           <Route path="projects" element={<ProjectsPage />} />
           <Route path="projects/:projectId" element={<ProjectsPage />} />
+          <Route path="sessions" element={<SessionsPage />} />
           <Route path="settings" element={<SettingsPage />} />
           <Route path="babuni-dev" element={<OverviewPage />} />
           <Route path="babuni-dev/documents" element={<DocumentsPage />} />
