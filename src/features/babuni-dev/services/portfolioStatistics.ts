@@ -43,6 +43,9 @@ export const loadStatistics = (range: StatisticsRange, refresh = false) =>
   localConnectionApi<Statistics>('POST', '/portfolio/statistics', { range, refresh })
 export const saveBuildSettings = (visitorStatistics: boolean) =>
   localConnectionApi<BuildSettings>('POST', '/portfolio/build-settings', { visitorStatistics })
+/** Opens the desktop's password window for the website deployment key; waits until it is answered. */
+export const loadDeployKey = () =>
+  localConnectionApi<{ ok: boolean; alreadyLoaded?: boolean; error?: string }>('POST', '/portfolio/deploy-key-load', {})
 
 const MESSAGES: Record<string, string> = {
   STATISTICS_NOT_SET_UP: 'The report command is not installed on the server yet. Run scripts/babuni-statistics-report.py --install there once (see the steps below).',
@@ -52,11 +55,16 @@ const MESSAGES: Record<string, string> = {
   STATISTICS_INVALID_RESPONSE: 'The server gave an answer that is not a valid statistics report, so nothing is shown.',
   STATISTICS_BUSY: 'A statistics read is already running.',
   STATISTICS_FAILED: 'Reading the statistics failed unexpectedly.',
-  SSH_AUTH_REJECTED: 'The server refused the website deployment key. Is it loaded in your SSH agent?',
+  SSH_AUTH_REJECTED: 'The server refused the website deployment key. It is probably not loaded in your SSH agent.',
   SSH_HOST_KEY_REJECTED: 'The server\'s host key does not match the pinned one, so nothing was read.',
   SSH_IDENTITY_UNAVAILABLE: 'The website deployment key could not be used.',
   SSH_HOST_UNREACHABLE: 'The website server could not be reached.',
   SSH_SESSION_FAILED: 'The SSH session to the website server failed.',
+  DEPLOY_KEY_BUSY: 'The password window for the deployment key is already open.',
+  DEPLOY_KEY_AGENT_UNAVAILABLE: 'Your desktop\'s SSH agent is not running, so the key could not be loaded.',
+  DEPLOY_KEY_WINDOW_UNAVAILABLE: 'The desktop password window (ksshaskpass) could not be opened.',
+  DEPLOY_KEY_TIMEOUT: 'The password window was not answered within three minutes, so it was closed.',
+  DEPLOY_KEY_NOT_ADDED: 'The deployment key was not loaded: the window was cancelled or the passphrase was not accepted.',
   SETTING_INVALID: 'That setting is not valid.',
 }
 export const describeStatisticsError = (code: string) => MESSAGES[code] ?? describeSiteError(code)

@@ -1,4 +1,12 @@
 # Babuni Admin — Decisions and Alternatives
+## 2026-12-25 — Loading the deployment key from the admin
+
+**Creative direction:** A button in Statistics that loads the website deployment key into the SSH agent.
+
+**Decision:** The local service runs `ssh-add` for that one fixed key, and KDE's `ksshaskpass` window asks for the passphrase. The button appears only when the server has refused the key.
+
+**Alternatives not taken:** A passphrase field in the page (the passphrase would pass through the browser and the service). Loading the key at login through `scripts/ssh-agent-login.py` (that helper is limited to the Morkahja key, and changing what loads at login is Babuni's own step). A deployment key without a passphrase (weaker protection of a key that can publish the website).
+
 ## 2026-12-15 — How session groups open
 
 **Creative direction:** Save groups of Claude Code sessions and open a whole group from the admin.

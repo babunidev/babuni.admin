@@ -208,6 +208,18 @@ export async function checkPortfolioSshRoot(config, deps = {}) {
   })
 }
 
+export const deployKeyPath = () => join(homedir(), '.ssh', DEPLOY_KEY_NAME)
+
+/** The key file is a regular file that only this user can read. */
+export async function deployKeyUsable(keyPath) {
+  try {
+    const stat = await lstat(keyPath)
+    return stat.isFile() && !stat.isSymbolicLink() &&
+      (typeof process.getuid !== 'function' || stat.uid === process.getuid()) &&
+      (stat.mode & 0o077) === 0
+  } catch { return false }
+}
+
 /** The website deployment login on the administrator's host: pinned host key,
  *  the dedicated babunideploy key, port 22. Nothing comes from the browser. */
 export async function portfolioDeployTarget(adminProfile, deps = {}) {
@@ -220,16 +232,8 @@ export async function portfolioDeployTarget(adminProfile, deps = {}) {
   if (!validSshHostname(adminProfile.target)) return { ok: false, code: 'SSH_HOST_INVALID' }
   const trust = await (deps.sshPreflight || preflightSshHost)(adminProfile)
   if (trust.code !== 'SSH_HOST_KEY_PINNED_OFFLINE') return { ok: false, code: trust.code }
-  const keyPath = join(homedir(), '.ssh', DEPLOY_KEY_NAME)
-  const keyStatus = deps.keyStatus || (async () => {
-    try {
-      const stat = await lstat(keyPath)
-      return stat.isFile() && !stat.isSymbolicLink() &&
-        (typeof process.getuid !== 'function' || stat.uid === process.getuid()) &&
-        (stat.mode & 0o077) === 0
-    } catch { return false }
-  })
-  if (!await keyStatus(keyPath)) return { ok: false, code: 'PORTFOLIO_DEPLOY_KEY_UNAVAILABLE' }
+  const keyPath = deployKeyPath()
+  if (!await (deps.keyStatus || deployKeyUsable)(keyPath)) return { ok: false, code: 'PORTFOLIO_DEPLOY_KEY_UNAVAILABLE' }
   return { ok: true, config: { host: adminProfile.target, sshPort: 22, sshUser: DEPLOY_USER, sshIdentityFile: keyPath } }
 }
 

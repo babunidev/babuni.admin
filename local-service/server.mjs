@@ -11,6 +11,7 @@ import {
 import { publishLockHolder } from './publishLock.mjs'
 import { planReleaseCleanup, applyReleaseCleanup } from './portfolioReleases.mjs'
 import { portfolioStatistics, isStatisticsActive } from './portfolioStatistics.mjs'
+import { loadDeployKey } from './deployKeyAgent.mjs'
 import { readBuildSettings, writeBuildSettings } from './portfolioBuildSettings.mjs'
 import { listSessions, readGroups, writeGroups, openSessions, tools as sessionTools } from './claudeSessions.mjs'
 import { documentDiff } from './portfolioDiff.mjs'
@@ -216,6 +217,12 @@ const server=createServer(async(req,res)=>{
       const result=await portfolioStatistics(admins[0],{range,refresh:input?.refresh===true})
       // A server-side failure is an answer, not a local service fault: 200 with ok:false.
       return send(res,result.error==='RANGE_INVALID'?400:200,result)
+    }
+    // Load the fixed website deployment key into the desktop's SSH agent. The
+    // passphrase goes from KDE's password window straight to ssh-add.
+    if (req.method==='POST' && path==='/portfolio/deploy-key-load') {
+      await body(req)
+      return send(res,200,await loadDeployKey())
     }
     // The saved website build choice (statistics on or off for every check and publish).
     if (req.method==='POST' && path==='/portfolio/build-settings') {

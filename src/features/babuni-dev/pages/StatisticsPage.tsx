@@ -2,7 +2,7 @@ import { useCallback, useEffect, useState, type ReactNode } from 'react'
 import { PageHeader } from '../../../shared/components/PageHeader'
 import { Spinner, WorkingBar } from '../../../shared/components/Working'
 import {
-  describeStatisticsError, loadStatistics, RANGE_LABELS, saveBuildSettings,
+  describeStatisticsError, loadDeployKey, loadStatistics, RANGE_LABELS, saveBuildSettings,
   type RankedModule, type RankedProject, type Statistics, type StatisticsRange,
 } from '../services/portfolioStatistics'
 
@@ -165,6 +165,7 @@ export function StatisticsPage() {
   const [data, setData] = useState<Statistics | null>(null)
   const [busy, setBusy] = useState(true)
   const [saving, setSaving] = useState(false)
+  const [keyBusy, setKeyBusy] = useState(false)
   const [error, setError] = useState<string | null>(null)
 
   const read = useCallback((next: StatisticsRange, refresh: boolean) => loadStatistics(next, refresh)
@@ -184,6 +185,17 @@ export function StatisticsPage() {
       setData(current => current ? { ...current, build } : current)
     } catch (e) { setError(describeStatisticsError((e as Error).message)) }
     finally { setSaving(false) }
+  }
+
+  async function loadKey() {
+    setKeyBusy(true)
+    setError(null)
+    try {
+      const result = await loadDeployKey()
+      if (result.ok) load(range, true)
+      else setError(describeStatisticsError(result.error ?? 'STATISTICS_FAILED'))
+    } catch (e) { setError(describeStatisticsError((e as Error).message)) }
+    finally { setKeyBusy(false) }
   }
 
   const ready = data?.ok === true && data.headline
@@ -220,6 +232,17 @@ export function StatisticsPage() {
         </div>
 
         {error && <p role="alert" className="mb-5 max-w-3xl text-sm text-red-300/90">{error}</p>}
+        {data?.error === 'SSH_AUTH_REJECTED' && (
+          <div className="mb-5 max-w-3xl">
+            <button type="button" className={button} disabled={busy || keyBusy} onClick={() => void loadKey()}>
+              {keyBusy ? <><Spinner className="mr-1.5" />Waiting for the password window…</> : 'Load deployment key…'}
+            </button>
+            <p className="mt-2 text-xs text-fog/70">
+              Opens your desktop's password window for the key's passphrase, then reads the statistics again.
+              The key stays loaded until you log out or restart the PC.
+            </p>
+          </div>
+        )}
 
         {ready && (
           <div className="space-y-5">

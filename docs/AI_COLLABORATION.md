@@ -13,6 +13,7 @@ Two rules hold this record together. Work is credited to whoever did it: the sto
 | **Babuni** | Creative: ideas, direction, decisions, corrections, playtesting and device checks | — |
 | **Codex** | Coding agent in the repository: research, code, documentation and tests | GPT-6 |
 | **Claude Code** | Coding agent in the repository: research, code, documentation and tests | Claude Opus 5.5 |
+| **Claude Code** | Coding agent in the repository: research, code, documentation and tests | Claude Opus 5.6 |
 | **Cursor** | Coding agent in the repository: research, code, documentation and tests | Not recorded |
 | **Earlier AI help** | Work that older entries describe only as “AI” | Tool and model not recorded |
 

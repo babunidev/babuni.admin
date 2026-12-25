@@ -1,5 +1,13 @@
 # Babuni Admin — Changelog
 
+## 2026-12-25 — Load the deployment key from Statistics
+
+- **Babuni's direction:** Statistics showed a red message because the website deployment key was not in the SSH agent; add a button that loads it. Claude Code (Claude Opus 5.6).
+- When the server refuses the deployment key, **Load deployment key…** appears under the message. It opens KDE's password window (`ksshaskpass`), adds only `~/.ssh/id_ed25519_babuni_deploy` to the existing agent and then reads the statistics again. Cancelling, a three-minute timeout or a missing agent each show their own message.
+- `local-service/deployKeyAgent.mjs`, route `POST /portfolio/deploy-key-load`. The passphrase goes from the password window to `ssh-add`; the service, the page and the logs never receive it. The key path is fixed and nothing from the page selects a key or command.
+- **Verification:** 183/183 tests, typecheck and lint; the button's waiting, cancelled and successful states in a browser with mock data. The new function loaded the real key on Nobara, after which the live report was read. The button itself has not yet been pressed in the desktop program.
+- Not changed: the login autostart helper still loads only the Morkahja server key, so the deployment key needs one press after each login.
+
 ## 2026-12-15 — Claude Code session groups
 
 - **Babuni's direction:** make groups of Claude Code project sessions in the admin and open a whole group with one click (from the launcher idea in `claude-multi-session-launcher.md`). Claude Code (Claude Opus 5.5).

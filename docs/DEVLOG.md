@@ -1,4 +1,8 @@
 # Babuni Admin — Development Journal
+## 2026-12-25 — A button for the missing key
+
+I opened Statistics and got a red message instead of numbers. The website deployment key was not loaded in my SSH agent; only my server key was. I asked for a button that loads it. Claude Code (Claude Opus 5.6) added **Load deployment key…** under that message: my desktop asks for the passphrase in its own password window, and then the numbers are read again. The admin never sees the passphrase. **Verification:** 183/183 tests, typecheck and lint; the button checked in a browser with mock data. The function behind it loaded my real key and the live report was read afterwards. Pressing the button in the desktop program itself is still to be tried.
+
 ## 2026-12-15 — My session groups
 
 I work with several Claude Code sessions per project at once, so I asked for groups of them that open together from the admin. Claude Code (Claude Opus 5.5) added a **Claude Sessions** page: it shows every saved session with its name, title and project, which ones are open, and which are about to be cleaned up. I put sessions into named groups, and **Open group** opens one Konsole window with a tab per session, each resuming its session in its project folder and staying open as a shell afterwards. Already open sessions are skipped. **Verification:** 178/178 tests, lint and typecheck; opened a mock group in Konsole and checked the tab names and folders. While I was working in Analubia, I asked Claude to test elsewhere; one stray screenshot of my browser was deleted and the rest of the testing used the babuni.admin folder.
