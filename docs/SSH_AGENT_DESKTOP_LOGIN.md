@@ -6,6 +6,8 @@ The Morkahja Overview uses an operator-approved SSH identity to open an ephemera
 
 A desktop login may start an SSH agent without loading the private identities into it. KDE Plasma offers a per-user Autostart manager, and KDE's `ksshaskpass` integrates SSH passphrase prompting with a wallet. This repository includes a **manual, opt-in** loader to use those existing facilities. The app does not create another agent, remember passphrases, or weaken the noninteractive SSH tunnel.
 
+Since 2026-12-25 the helper loads two fixed keys: the approved Morkahja key from the private configuration, then the babuni.dev deployment key `~/.ssh/id_ed25519_babuni_deploy` if it exists. No other key is loaded. Each key may ask for its own passphrase, and cancelling one does not stop the other. An installed copy from before that date must be replaced by running `install` again.
+
 ## Setup on the user's Nobara KDE desktop
 
 All commands run **as the desktop user**, not root. They do not contact a server.
@@ -20,7 +22,7 @@ command -v ksshaskpass || echo 'ksshaskpass not available'
 
 The app's approved key path must remain in the existing private `~/.config/babuni-admin/morkahja-probe.json`, which is owner-readable only. The public companion `<sshIdentityFile>.pub` must exist. Do not place the private key or its passphrase in the repository, the .desktop entry, or any systemd environment file.
 
-**Explicitly opt in** to autoloading only the existing approved identity:
+**Explicitly opt in** to autoloading only the approved identities:
 
 ```bash
 cd ~/Projects/babuni.admin
@@ -30,7 +32,7 @@ python3 scripts/ssh-agent-login.py status
 
 The installer copies its helper to `~/.local/share/babuni-admin/ssh-agent-login.py` and creates `~/.config/autostart/babuni-admin-ssh-agent.desktop`. These local files contain neither credentials nor the chosen key path. The private key path is read from the restricted configuration each login. Only files with the installer marker are ever replaced or removed. Installation is **not** triggered by `npm run dev`, repository updates or opening a page.
 
-At the next graphical login, the helper waits briefly for the **existing** `SSH_AUTH_SOCK`, checks whether the specific approved public-key fingerprint is already represented in the agent, and otherwise runs `ssh-add` for that single key. If KDE's `ksshaskpass` is available, it may ask for a passphrase or use an unlocked KWallet entry that the user previously approved. Babuni Admin itself neither reads nor stores the passphrase; an initial unlock dialog may still be necessary. If no usable agent, GUI, graphical askpass, or private config exists, the helper fails closed. It does not start its own agent or open a network connection.
+At the next graphical login, the helper waits briefly for the **existing** `SSH_AUTH_SOCK`, checks whether the specific approved public-key fingerprint is already represented in the agent, and otherwise runs `ssh-add` for it. It then does the same for the deployment key. If KDE's `ksshaskpass` is available, it may ask for a passphrase or use an unlocked KWallet entry that the user previously approved. Babuni Admin itself neither reads nor stores the passphrase; an initial unlock dialog may still be necessary. If no usable agent, GUI, graphical askpass, or private config exists, the helper fails closed. It does not start its own agent or open a network connection.
 
 To verify after signing out and back in:
 
@@ -50,8 +52,9 @@ python3 scripts/ssh-agent-login.py uninstall
 
 ## Status codes
 
-- `SSH_LOGIN_IDENTITY_READY`: the configured public key's fingerprint is already loaded in the current agent.
-- `SSH_LOGIN_IDENTITY_NOT_LOADED`: the agent is reachable but the approved key is absent.
+- `SSH_LOGIN_IDENTITY_READY`: the fingerprints of the configured key and, if present, the deployment key are loaded in the current agent.
+- `SSH_LOGIN_IDENTITY_NOT_LOADED`: the agent is reachable but at least one approved key is absent.
+- `SSH_LOGIN_DEPLOY_KEY_UNAVAILABLE`: the deployment key exists but its permissions are unsafe or its public companion is missing, so it was skipped.
 - `SSH_LOGIN_AGENT_UNAVAILABLE`: the session has no usable agent socket.
 - `SSH_LOGIN_IDENTITY_UNAVAILABLE`: the configured private key or public companion is missing or unsafe.
 - `SSH_LOGIN_PRIVATE_CONFIG_UNAVAILABLE`: the owner-only private configuration is missing or unsafe.

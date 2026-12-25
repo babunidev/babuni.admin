@@ -1,5 +1,11 @@
 # Babuni Admin — Changelog
 
+## 2026-12-25 — Both SSH keys at desktop login
+
+- **Babuni's direction:** extend the login autostart so it also loads the website deployment key. Claude Code (Claude Opus 5.6).
+- `scripts/ssh-agent-login.py` now loads the configured Morkahja key and then the fixed `~/.ssh/id_ed25519_babuni_deploy`, if that file exists. A cancelled or failed key does not stop the other. `status` reports ready only when both are loaded; an unsafe or incomplete deployment key is skipped and reported as `SSH_LOGIN_DEPLOY_KEY_UNAVAILABLE`.
+- **Verification:** 185/185 tests and lint, with fake `ssh-add` and `ssh-keygen`. Babuni still has to run the installer once to replace the installed copy; a real login with both keys is not yet verified.
+
 ## 2026-12-25 — Load the deployment key from Statistics
 
 - **Babuni's direction:** Statistics showed a red message because the website deployment key was not in the SSH agent; add a button that loads it. Claude Code (Claude Opus 5.6).

@@ -135,3 +135,50 @@ test('installer never overwrites other startup entries',()=>{
     assert.match(readFileSync(entry,'utf8'),/Another application/)
   }finally{rmSync(f.root,{recursive:true,force:true})}
 })
+
+// Fingerprints per key file, so both approved keys can be told apart.
+function twoKeys(cancelled='') {
+  const f=fixture()
+  const deploy=join(f.root,'.ssh','id_ed25519_babuni_deploy')
+  mkdirSync(join(f.root,'.ssh'),{mode:0o700})
+  writeFileSync(deploy,'synthetic',{mode:0o600})
+  writeFileSync(deploy+'.pub','ssh-ed25519 synthetic deploy\n')
+  writeFileSync(join(f.root,'.ssh','id_unrelated'),'synthetic',{mode:0o600})
+  writeFileSync(join(f.root,'bin','ssh-keygen'),'#!/bin/sh\necho "256 SHA256:$(basename "$2" .pub | tr -d _) x (ED25519)"\n',{mode:0o700})
+  writeFileSync(join(f.root,'bin','ssh-add'),[
+    '#!/bin/sh',
+    'if [ "$1" = "-l" ]; then cat "$HOME/agent" 2>/dev/null; exit $?; fi',
+    'name=$(basename "$1")',
+    'echo "$name" >> "$HOME/asked"',
+    `[ "$name" = "${cancelled}" ] && exit 1`,
+    'echo "256 SHA256:$(echo "$name" | tr -d _) x (ED25519)" >> "$HOME/agent"','',
+  ].join('\n'),{mode:0o700})
+  return {...f,deploy,asked:()=>readFileSync(join(f.root,'asked'),'utf8').trim().split('\n')}
+}
+
+test('login loads the server key and the website deployment key, and no other',()=>{
+  const f=twoKeys()
+  try {
+    assert.match(run(f.env,'status').stdout,/SSH_LOGIN_IDENTITY_NOT_LOADED/)
+    assert.equal(run(f.env,'run').status,0)
+    assert.deepEqual(f.asked(),['identity','id_ed25519_babuni_deploy'])
+    assert.match(run(f.env,'status').stdout,/SSH_LOGIN_IDENTITY_READY/)
+    assert.equal(run(f.env,'run').status,0)
+    assert.equal(f.asked().length,2)
+  } finally {rmSync(f.root,{recursive:true,force:true})}
+})
+
+test('one cancelled key does not stop the other, and an unsafe deployment key is skipped',()=>{
+  const cancelled=twoKeys('identity')
+  try {
+    assert.equal(run(cancelled.env,'run').status,1)
+    assert.deepEqual(cancelled.asked(),['identity','id_ed25519_babuni_deploy'])
+  } finally {rmSync(cancelled.root,{recursive:true,force:true})}
+  const unsafe=twoKeys()
+  try {
+    chmodSync(unsafe.deploy,0o644)
+    assert.equal(run(unsafe.env,'run').status,1)
+    assert.deepEqual(unsafe.asked(),['identity'])
+    assert.match(run(unsafe.env,'status').stdout,/SSH_LOGIN_DEPLOY_KEY_UNAVAILABLE/)
+  } finally {rmSync(unsafe.root,{recursive:true,force:true})}
+})

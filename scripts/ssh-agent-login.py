@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
-"""Opt-in desktop-login loader for Babuni Admin's approved SSH identity.
+"""Opt-in desktop-login loader for Babuni Admin's approved SSH identities:
+the configured Morkahja key and the fixed babuni.dev deployment key.
 
 Never starts an agent, stores a passphrase, contacts a server or writes a key.
 Only the operator can enable the XDG autostart entry using 'install'.
@@ -17,6 +18,7 @@ import time
 
 MARKER = "X-BabuniAdmin-Managed=true"
 NAME = "babuni-admin-ssh-agent.desktop"
+DEPLOY_KEY_NAME = "id_ed25519_babuni_deploy"
 ALLOWED = {"run", "status", "install", "uninstall"}
 
 
@@ -96,18 +98,39 @@ def askpass_program():
     return None
 
 
-def status():
+def identities():
+    """The approved Morkahja key, then the website deployment key if this PC has one."""
     key, error = identity()
     if error:
-        return error
-    fingerprint = public_fingerprint(key)
-    return agent_state(fingerprint) if fingerprint else "SSH_LOGIN_IDENTITY_UNAVAILABLE"
+        return None, error
+    keys = [key]
+    deploy = home() / ".ssh" / DEPLOY_KEY_NAME
+    if deploy != key and os.path.lexists(deploy):
+        if not safe_regular(deploy, private=True) or not safe_regular(Path(str(deploy) + ".pub")):
+            return keys, "SSH_LOGIN_DEPLOY_KEY_UNAVAILABLE"
+        keys.append(deploy)
+    return keys, None
+
+
+def status():
+    keys, error = identities()
+    for key in keys or []:
+        fingerprint = public_fingerprint(key)
+        state = agent_state(fingerprint) if fingerprint else "SSH_LOGIN_IDENTITY_UNAVAILABLE"
+        if state != "SSH_LOGIN_IDENTITY_READY":
+            return state
+    return error or "SSH_LOGIN_IDENTITY_READY"
 
 
 def login():
-    key, error = identity()
-    if error:
-        return error
+    keys, error = identities()
+    # One key that is cancelled or fails does not stop the other from loading.
+    results = [load(key) for key in keys or []]
+    failed = [result for result in results if result != "SSH_LOGIN_IDENTITY_READY"]
+    return failed[0] if failed else error or "SSH_LOGIN_IDENTITY_READY"
+
+
+def load(key):
     fingerprint = public_fingerprint(key)
     if fingerprint is None:
         return "SSH_LOGIN_IDENTITY_UNAVAILABLE"
@@ -191,7 +214,7 @@ def install():
         "[Desktop Entry]",
         "Type=Application",
         "Name=Babuni Admin SSH identity",
-        "Comment=Load only the approved Babuni Admin identity into the existing desktop SSH agent",
+        "Comment=Load only the approved Babuni Admin identities into the existing desktop SSH agent",
         f'Exec="{py}" "{program}" run',
         "Terminal=false",
         MARKER,

@@ -16,6 +16,8 @@ This is the one list of what is still open. The dated sections below stay as his
   - [x] Daily GitHub publish job builds with statistics on too (babuni.dev commit `1816641`), so it no longer switches counting off.
   - [x] Button that loads the deployment key into the SSH agent when the server refuses it (2026-12-25; 183/183 tests, real key loaded through the same function).
   - [ ] Press the button once in the desktop program after a fresh login.
+  - [x] Login autostart helper also loads the deployment key (2026-12-25, in source; 185/185 tests).
+  - [ ] Babuni runs `python3 scripts/ssh-agent-login.py install` and confirms both keys after a fresh login.
 
 - [x] One-click publishing: the Overview checks everything on open and **Publish everything** pulls, pushes and publishes (2026-11-10).
 - [x] Verify the first real **Publish everything** on Nobara: release `20261110-052014-6f4f44a-site` (46 files), snapshot commit `6f4f44a` for babuni.admin and eldgrim, previous release `20261110-051242-a215af6-site` kept for rollback (2026-11-10, operator screenshots; live `release.txt` confirmed).

@@ -131,7 +131,7 @@ See [authorization and desktop verification](MORKAHJA_READ_ONLY_DASHBOARD.md). D
 
 ## Opt-in desktop SSH identity loader (2026-11-05)
 
-`scripts/ssh-agent-login.py` is independent of the HTTP service and SSH tunnel lifecycle. Its operator-run installer copies the loader into the user's local share folder and registers a removable XDG Autostart entry. At graphical login it reads only the owner-private Morkahja configuration and companion public key, compares the configured key's fingerprint against the existing `SSH_AUTH_SOCK`, and invokes `ssh-add` with GUI askpass if necessary. It does not start a second SSH agent or store passphrases, keys, credentials, or game data. Installation is never triggered by `npm run dev`, and successful fixture tests do not establish live login readiness. [Instructions](SSH_AGENT_DESKTOP_LOGIN.md).
+`scripts/ssh-agent-login.py` is independent of the HTTP service and SSH tunnel lifecycle. Its operator-run installer copies the loader into the user's local share folder and registers a removable XDG Autostart entry. At graphical login it reads only the owner-private Morkahja configuration and companion public key, compares the configured key's fingerprint (and, since 2026-12-25, that of the fixed `~/.ssh/id_ed25519_babuni_deploy` key, if present) against the existing `SSH_AUTH_SOCK`, and invokes `ssh-add` with GUI askpass if necessary. It does not start a second SSH agent or store passphrases, keys, credentials, or game data. Installation is never triggered by `npm run dev`, and successful fixture tests do not establish live login readiness. [Instructions](SSH_AGENT_DESKTOP_LOGIN.md).
 
 
 ## Morkahja Overview: restored profile and one bounded combined snapshot (2026-11-04)

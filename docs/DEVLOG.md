@@ -1,4 +1,8 @@
 # Babuni Admin — Development Journal
+## 2026-12-25 — Both keys at login
+
+After the button for the missing deployment key, I asked for the login autostart to load that key too, so I would not need the button after every login. Claude Code (Claude Opus 5.6) extended the helper: it loads my server key first and the website key second, and cancelling one still loads the other. **Verification:** 185/185 tests and lint with fake keys. Installing the new version is my own command, and the first real login with it is still to come.
+
 ## 2026-12-25 — A button for the missing key
 
 I opened Statistics and got a red message instead of numbers. The website deployment key was not loaded in my SSH agent; only my server key was. I asked for a button that loads it. Claude Code (Claude Opus 5.6) added **Load deployment key…** under that message: my desktop asks for the passphrase in its own password window, and then the numbers are read again. The admin never sees the passphrase. **Verification:** 183/183 tests, typecheck and lint; the button checked in a browser with mock data. The function behind it loaded my real key and the live report was read afterwards. Pressing the button in the desktop program itself is still to be tried.

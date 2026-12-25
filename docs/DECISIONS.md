@@ -1,4 +1,12 @@
 # Babuni Admin — Decisions and Alternatives
+## 2026-12-25 — The login helper loads two fixed keys
+
+**Creative direction:** Load the website deployment key at desktop login as well.
+
+**Decision:** The existing opt-in helper also loads the fixed deployment key. This replaces its earlier limit to the Morkahja key, noted in the entry below. The key name is fixed in the script, no other key is loaded, and Babuni runs the installer. The Statistics button stays as the fallback.
+
+**Alternatives not taken:** A second autostart entry (two things to install and remove). Loading every key in `~/.ssh` (wider than what this admin needs).
+
 ## 2026-12-25 — Loading the deployment key from the admin
 
 **Creative direction:** A button in Statistics that loads the website deployment key into the SSH agent.
