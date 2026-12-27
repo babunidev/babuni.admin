@@ -1,5 +1,6 @@
 import { createServer } from 'node:http'
 import { timingSafeEqual } from 'node:crypto'
+import { readJsonBody as body } from './readJsonBody.mjs'
 import { inspectContent } from './inspectContent.mjs'
 import { probeProfile, inspectionState } from './connectionHealth.mjs'
 import { probeBabuniDevConnection, checkBabuniDevAdministrator } from './babuniDevConnections.mjs'
@@ -79,14 +80,6 @@ function validKey(supplied) {
   const a = Buffer.from(supplied)
   const b = Buffer.from(TOKEN)
   return a.length === b.length && timingSafeEqual(a,b)
-}
-async function body(req,maximum=4096) {
-  let content = ''
-  for await (const part of req) {
-    content += part.toString('utf8')
-    if (Buffer.byteLength(content)>maximum) throw Object.assign(new Error('TOO_LARGE'),{status:413})
-  }
-  try { return JSON.parse(content) } catch { throw Object.assign(new Error('INVALID_JSON'),{status:400}) }
 }
 async function listedProfile(profile) {
   const last=states.get(profile.id) || {

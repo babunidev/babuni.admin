@@ -1,5 +1,9 @@
 # Babuni Admin — Changelog
 
+## 2026-12-27 — Local service hardening
+
+- **Security (Babuni's direction):** reinforce the local UI's file boundary and validate request bodies using raw byte limits and strict UTF-8 decoding. Preserve existing local authorization, content operations and desktop navigation. ChatGPT (GPT-6.2) added four regression tests; CI verification pending, no installation or production change.
+
 ## 2026-12-25 — Both SSH keys at desktop login
 
 - **Babuni's direction:** extend the login autostart so it also loads the website deployment key. Claude Code (Claude Opus 5.6).

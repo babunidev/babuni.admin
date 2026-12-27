@@ -1,6 +1,6 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { mkdtempSync, mkdirSync, rmSync, writeFileSync, utimesSync } from 'node:fs'
+import { mkdtempSync, mkdirSync, rmSync, writeFileSync, utimesSync, symlinkSync } from 'node:fs'
 import { createServer, request as httpRequest } from 'node:http'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
@@ -70,6 +70,17 @@ test('gateway serves the built UI, routes to index.html and stays inside dist', 
     assert.equal((await call(g.uiPort, '/%2e%2e/babuni-gateway-secret.txt')).status, 404)
     assert.equal((await call(g.uiPort, '/', {headers: {host: 'evil.example'}})).status, 403)
     assert.equal((await call(g.uiPort, '/', {method: 'POST'})).status, 405)
+  } finally { await g.done() }
+})
+
+test('gateway rejects linked static files and linked directories', async () => {
+  const g = await setup()
+  try {
+    symlinkSync(join(g.dir, '..', 'babuni-gateway-secret.txt'), join(g.dir, 'linked.txt'))
+    symlinkSync(join(g.dir, '..'), join(g.dir, 'linked-dir'))
+    assert.equal((await call(g.uiPort, '/linked.txt')).status, 404)
+    assert.equal((await call(g.uiPort, '/linked-dir/babuni-gateway-secret.txt')).status, 404)
+    assert.equal((await call(g.uiPort, '/assets/app-1.js')).status, 200)
   } finally { await g.done() }
 })
 

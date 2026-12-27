@@ -1,4 +1,8 @@
 # Babuni Admin — Development Journal
+
+## 2026-12-27 — Keep the local administration boundary secure
+
+Protecting my running projects matters more to me than hiding ordinary public information. ChatGPT (GPT-6.2) strengthened the desktop gateway's static file boundary and the local service's handling of incoming JSON, preserving the existing operator workflow and authorization checks. Regression tests cover the changed behavior; CI and a later desktop update remain separate. No live administrative operation was performed.
 ## 2026-12-25 — Both keys at login
 
 After the button for the missing deployment key, I asked for the login autostart to load that key too, so I would not need the button after every login. Claude Code (Claude Opus 5.6) extended the helper: it loads my server key first and the website key second, and cancelling one still loads the other. **Verification:** 185/185 tests and lint with fake keys. Installing the new version is my own command, and the first real login with it is still to come.

@@ -1,6 +1,6 @@
 import { createServer, request as httpRequest } from 'node:http'
 import { timingSafeEqual } from 'node:crypto'
-import { readFile, stat } from 'node:fs/promises'
+import { readFile, stat, realpath } from 'node:fs/promises'
 import { extname, resolve, sep } from 'node:path'
 
 // The desktop app's loopback web server. It serves the built UI from `dist/`
@@ -74,24 +74,30 @@ async function serveFile(req, res, distDir) {
   if (!['GET', 'HEAD'].includes(req.method)) return deny(res, 405, 'METHOD_NOT_ALLOWED')
   let path
   try { path = decodeURIComponent(new URL(req.url, 'http://127.0.0.1').pathname) } catch { return deny(res, 400, 'BAD_PATH') }
-  const root = resolve(distDir)
+  const root = await realpath(resolve(distDir)).catch(() => null)
+  if (!root) return deny(res, 503, 'UI_NOT_BUILT')
   let file = resolve(root, '.' + path)
   if (file !== root && !file.startsWith(root + sep)) return deny(res, 404, 'NOT_FOUND')
-  let info = await stat(file).catch(() => null)
+  const actual = await realpath(file).catch(() => null)
+  if (actual && actual !== file) return deny(res, 404, 'NOT_FOUND')
+  let info = actual ? await stat(actual).catch(() => null) : null
   // Client-side routes (no file extension) get the app page; missing assets stay 404.
   if (!info?.isFile()) {
     if (extname(path)) return deny(res, 404, 'NOT_FOUND')
     file = resolve(root, 'index.html')
-    info = await stat(file).catch(() => null)
+    const index = await realpath(file).catch(() => null)
+    if (index !== file) return deny(res, 503, 'UI_NOT_BUILT')
+    info = await stat(index).catch(() => null)
     if (!info?.isFile()) return deny(res, 503, 'UI_NOT_BUILT')
   }
   const type = TYPES[extname(file).toLowerCase()] || 'application/octet-stream'
   const hashed = file.startsWith(resolve(root, 'assets') + sep)
-  res.writeHead(200, {'Content-Type': type, 'Content-Length': info.size,
+  const bytes = req.method === 'HEAD' ? null : await readFile(file)
+  res.writeHead(200, {'Content-Type': type, 'Content-Length': bytes ? bytes.length : info.size,
     'Cache-Control': hashed ? 'public, max-age=31536000, immutable' : 'no-cache',
     'X-Content-Type-Options': 'nosniff', 'Content-Security-Policy': CSP, 'Referrer-Policy': 'no-referrer'})
   if (req.method === 'HEAD') return res.end()
-  res.end(await readFile(file))
+  res.end(bytes)
 }
 
 export function createUiGateway({distDir, uiPort, servicePort, serviceToken, sessionToken}) {
