@@ -1,7 +1,9 @@
 import { reportLocalService } from '../../app/localServicePresence'
 
-let uiSession:Promise<string>|null=null
-function sessionToken():Promise<string> {
+// Under `npm run dev` the page receives its session token. In the desktop
+// program Electron adds it to each request and the page only learns `managed`.
+let uiSession:Promise<string|null>|null=null
+function sessionToken():Promise<string|null> {
   if (!uiSession) {
     uiSession=fetch('/local-connections-api/session',{
       cache:'no-store',headers:{'X-Babuni-Local':'1'},
@@ -11,7 +13,8 @@ function sessionToken():Promise<string> {
         throw new Error('LOCAL_SESSION_UNAVAILABLE')
       }
       reportLocalService(true)
-      const json=await response.json() as {session?:string}
+      const json=await response.json() as {session?:string;managed?:boolean}
+      if (json.managed===true) return null
       if (!json.session || json.session.length<32) throw new Error('LOCAL_SESSION_UNAVAILABLE')
       return json.session
     }).catch(error=>{
@@ -28,7 +31,8 @@ async function request(method:string,path:string,data:unknown,accept?:string):Pr
     return await fetch('/local-connections-api'+path,{
       method,cache:'no-store',
       headers:{
-        'Content-Type':'application/json','X-Babuni-Local':'1','X-Babuni-Session':session,
+        'Content-Type':'application/json','X-Babuni-Local':'1',
+        ...(session?{'X-Babuni-Session':session}:{}),
         ...(accept?{Accept:accept}:{}),
       },
       body:data===undefined?undefined:JSON.stringify(data),

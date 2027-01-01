@@ -4,10 +4,12 @@ import { readFile, stat, realpath } from 'node:fs/promises'
 import { extname, resolve, sep } from 'node:path'
 
 // The desktop app's loopback web server. It serves the built UI from `dist/`
-// and does exactly what the Vite dev server does for `npm run dev`: the same
-// per-run session check as `vite/localSessionGuard.ts`, then forwards
-// `/local-connections-api` to the local service with the service key. The
-// browser never sees the service key; nothing here listens beyond 127.0.0.1.
+// and makes the same request checks as the Vite dev server for `npm run dev`
+// (`vite/localSessionGuard.ts`), then forwards `/local-connections-api` to the
+// local service with the service key. Unlike the dev server it never gives out
+// the session token: Electron adds it to its own window's requests
+// (`desktop/sessionHeader.mjs`). The page sees neither token nor service key;
+// nothing here listens beyond 127.0.0.1.
 
 const LOOPBACK = ['127.0.0.1', '::1', '::ffff:127.0.0.1']
 const API = '/local-connections-api'
@@ -34,7 +36,8 @@ function deny(res, code, error) {
   res.end(JSON.stringify({error}))
 }
 
-/** Same rules as the dev server's session guard; returns true once it has answered. */
+/** Same rules as the dev server's session guard, except that every path needs
+ * the session already; returns true once it has answered. */
 function guardApi(req, res, uiPort, sessionToken) {
   const host = req.headers.host
   const requestedOrigin = 'http://' + host
@@ -44,15 +47,15 @@ function guardApi(req, res, uiPort, sessionToken) {
   if (site && !['same-origin', 'none'].includes(site)) return deny(res, 403, 'CROSS_SITE_DENIED'), true
   if (req.headers['x-babuni-local'] !== '1') return deny(res, 403, 'ACCESS_DENIED'), true
   if (req.method !== 'GET' && origin !== requestedOrigin) return deny(res, 403, 'ORIGIN_REQUIRED'), true
+  if (!equal(req.headers['x-babuni-session'], sessionToken)) return deny(res, 403, 'LOCAL_SESSION_REQUIRED'), true
   const path = new URL(req.url, 'http://127.0.0.1').pathname
   if (path === API + '/session') {
     if (req.method !== 'GET') return deny(res, 405, 'METHOD_NOT_ALLOWED'), true
     res.writeHead(200, {'Content-Type':'application/json; charset=utf-8',
       'Cache-Control':'no-store', 'X-Content-Type-Options':'nosniff'})
-    res.end(JSON.stringify({session: sessionToken}))
+    res.end(JSON.stringify({managed: true}))
     return true
   }
-  if (!equal(req.headers['x-babuni-session'], sessionToken)) return deny(res, 403, 'LOCAL_SESSION_REQUIRED'), true
   return false
 }
 

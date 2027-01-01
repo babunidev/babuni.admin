@@ -7,6 +7,7 @@ import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { launcherEnv } from '../scripts/devEnv.mjs'
 import { createUiGateway } from '../local-service/uiGateway.mjs'
+import { attachSessionHeader } from './sessionHeader.mjs'
 import { needsBuild, recordBuild, sourceVersion } from './buildCheck.mjs'
 
 // Babuni Admin as its own desktop window. It starts the same local service as
@@ -176,6 +177,8 @@ if (!app.requestSingleInstanceLock()) {
     await buildIfNeeded()
     await startService(env)
     await startGateway(env)
+    attachSessionHeader(session.defaultSession.webRequest, {origin: 'http://127.0.0.1:' + UI_PORT,
+      token: env.BABUNI_UI_SESSION_TOKEN, isOwnWindow: id => Boolean(mainWindow) && id === mainWindow.webContents.id})
     openWindow()
   }).catch(error => {
     log.write('Start failed: ' + (error?.stack || error) + '\n')

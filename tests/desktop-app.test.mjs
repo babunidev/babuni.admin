@@ -6,6 +6,7 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { randomBytes } from 'node:crypto'
 import { createUiGateway } from '../local-service/uiGateway.mjs'
+import { attachSessionHeader } from '../desktop/sessionHeader.mjs'
 import { needsBuild, recordBuild, sourceVersion } from '../desktop/buildCheck.mjs'
 
 const listen = (server) => new Promise(r => server.listen(0, '127.0.0.1', () => r(server.address().port)))
@@ -84,18 +85,22 @@ test('gateway rejects linked static files and linked directories', async () => {
   } finally { await g.done() }
 })
 
-test('gateway hands out the session only to its own page and forwards with the service key', async () => {
+test('gateway never hands out the session token and forwards with the service key', async () => {
   const g = await setup()
   try {
     const local = {'x-babuni-local': '1'}
     assert.equal((await call(g.uiPort, '/local-connections-api/session')).status, 403)
+    const asked = await call(g.uiPort, '/local-connections-api/session', {headers: local})
+    assert.equal(asked.status, 403, 'asking without the session gets nothing')
+    assert.ok(!asked.text.includes(g.sessionToken))
+    const own = {...local, 'x-babuni-session': g.sessionToken}
     assert.equal((await call(g.uiPort, '/local-connections-api/session',
-      {headers: {...local, origin: 'http://evil.example'}})).status, 403)
+      {headers: {...own, origin: 'http://evil.example'}})).status, 403)
     assert.equal((await call(g.uiPort, '/local-connections-api/session',
-      {headers: {...local, 'sec-fetch-site': 'cross-site'}})).status, 403)
-    const session = await call(g.uiPort, '/local-connections-api/session', {headers: local})
+      {headers: {...own, 'sec-fetch-site': 'cross-site'}})).status, 403)
+    const session = await call(g.uiPort, '/local-connections-api/session', {headers: own})
     assert.equal(session.status, 200)
-    assert.equal(JSON.parse(session.text).session, g.sessionToken)
+    assert.deepEqual(JSON.parse(session.text), {managed: true})
 
     assert.equal((await call(g.uiPort, '/local-connections-api/health', {headers: local})).status, 403)
     assert.equal(g.seen.length, 0)
@@ -114,6 +119,25 @@ test('gateway hands out the session only to its own page and forwards with the s
     assert.equal(forwarded.headers['x-extra'], undefined)
     assert.equal(forwarded.headers.origin, g.origin)
   } finally { await g.done() }
+})
+
+test('Electron adds the session only to API requests of its own window', () => {
+  let filter, listener
+  attachSessionHeader({onBeforeSendHeaders: (f, l) => { filter = f; listener = l }},
+    {origin: 'http://127.0.0.1:5280', token: 'fixture-token', isOwnWindow: id => id === 7})
+  assert.deepEqual(filter, {urls: ['http://127.0.0.1:5280/local-connections-api*']})
+  const headers = (url, webContentsId, requestHeaders = {Accept: '*/*'}) => {
+    let result
+    listener({url, webContentsId, requestHeaders}, value => { result = value.requestHeaders })
+    return result
+  }
+  const api = 'http://127.0.0.1:5280/local-connections-api'
+  assert.deepEqual(headers(api + '/health', 7), {Accept: '*/*', 'X-Babuni-Session': 'fixture-token'})
+  assert.deepEqual(headers(api, 7, {'x-babuni-session': 'page value'}), {'X-Babuni-Session': 'fixture-token'})
+  for (const [url, id] of [[api + '/health', 8], [api + '/health', undefined], [api + 'x/health', 7],
+    ['http://127.0.0.1:5281/local-connections-api/health', 7]]) {
+    assert.equal(headers(url, id)['X-Babuni-Session'], undefined, url)
+  }
 })
 
 test('gateway refuses to start without strong per-run tokens', () => {
