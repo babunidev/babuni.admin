@@ -6,7 +6,7 @@ The Morkahja Overview uses an operator-approved SSH identity to open an ephemera
 
 A desktop login may start an SSH agent without loading the private identities into it. KDE Plasma offers a per-user Autostart manager, and KDE's `ksshaskpass` integrates SSH passphrase prompting with a wallet. This repository includes a **manual, opt-in** loader to use those existing facilities. The app does not create another agent, remember passphrases, or weaken the noninteractive SSH tunnel.
 
-Since 2026-12-25 the helper loads two fixed keys: the approved Morkahja key from the private configuration, then the babuni.dev deployment key `~/.ssh/id_ed25519_babuni_deploy` if it exists. No other key is loaded. Each key may ask for its own passphrase, and cancelling one does not stop the other. An installed copy from before that date must be replaced by running `install` again.
+Since 2026-12-25 the helper loads two approved keys: the Morkahja key from the private configuration, then the website deployment key named in `~/.config/babuni-admin/website-deploy.json`, if that file exists (shape: `config/website-deploy.example.json`, mode 600). No other key is loaded. Each key may ask for its own passphrase, and cancelling one does not stop the other. An installed copy from before 2027-01-01 does not read that file yet; run `install` again after creating it.
 
 ## Setup on the user's Nobara KDE desktop
 
@@ -54,7 +54,7 @@ python3 scripts/ssh-agent-login.py uninstall
 
 - `SSH_LOGIN_IDENTITY_READY`: the fingerprints of the configured key and, if present, the deployment key are loaded in the current agent.
 - `SSH_LOGIN_IDENTITY_NOT_LOADED`: the agent is reachable but at least one approved key is absent.
-- `SSH_LOGIN_DEPLOY_KEY_UNAVAILABLE`: the deployment key exists but its permissions are unsafe or its public companion is missing, so it was skipped.
+- `SSH_LOGIN_DEPLOY_KEY_UNAVAILABLE`: the deployment settings or the key they name are missing parts, not valid or not private, so the key was skipped.
 - `SSH_LOGIN_AGENT_UNAVAILABLE`: the session has no usable agent socket.
 - `SSH_LOGIN_IDENTITY_UNAVAILABLE`: the configured private key or public companion is missing or unsafe.
 - `SSH_LOGIN_PRIVATE_CONFIG_UNAVAILABLE`: the owner-only private configuration is missing or unsafe.

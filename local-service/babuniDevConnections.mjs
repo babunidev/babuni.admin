@@ -2,9 +2,8 @@ import { spawn } from 'node:child_process'
 import { preflightSshHost, validSshHostname } from './sshHostPreflight.mjs'
 import { buildContentSshArgs } from './morkahjaContentRunner.mjs'
 import { childEnvironment } from './childEnvironment.mjs'
+import { readWebsiteDeployConfig } from './websiteDeployConfig.mjs'
 import { lstat } from 'node:fs/promises'
-import { homedir } from 'node:os'
-import { join } from 'node:path'
 
 // Fixed, server-owned Phase 2 scope. A profile name or target never extends access.
 export const PORTFOLIO_GITHUB_REPO = 'babunidev/babuni.dev'
@@ -131,8 +130,6 @@ export async function probeBabuniDevConnection(profile, previous = {}, dependenc
 // The portfolio lives on the same VPS, but authentication is still checked
 // through the existing operator-approved SSH identity and pinned host key.
 // The endpoint accepts NO browser-provided host, directory, user or command.
-const DEPLOY_USER = 'babunideploy'
-const DEPLOY_KEY_NAME = 'id_ed25519_babuni_deploy'
 const WEBSITE_ROOT_INSPECTOR = [
   'import json, os',
   'root = "/var/www/babuni.dev/current"',
@@ -209,8 +206,6 @@ export async function checkPortfolioSshRoot(config, deps = {}) {
   })
 }
 
-export const deployKeyPath = () => join(homedir(), '.ssh', DEPLOY_KEY_NAME)
-
 /** The key file is a regular file that only this user can read. */
 export async function deployKeyUsable(keyPath) {
   try {
@@ -222,7 +217,8 @@ export async function deployKeyUsable(keyPath) {
 }
 
 /** The website deployment login on the administrator's host: pinned host key,
- *  the dedicated babunideploy key, port 22. Nothing comes from the browser. */
+ *  the login and key from the private deployment settings, port 22. Nothing
+ *  comes from the browser. */
 export async function portfolioDeployTarget(adminProfile, deps = {}) {
   // Babuni Dev reuses the *host* and approved pinned SSH trust store,
   // not Morkahja's database or moderation authorization switch.
@@ -233,9 +229,11 @@ export async function portfolioDeployTarget(adminProfile, deps = {}) {
   if (!validSshHostname(adminProfile.target)) return { ok: false, code: 'SSH_HOST_INVALID' }
   const trust = await (deps.sshPreflight || preflightSshHost)(adminProfile)
   if (trust.code !== 'SSH_HOST_KEY_PINNED_OFFLINE') return { ok: false, code: trust.code }
-  const keyPath = deployKeyPath()
-  if (!await (deps.keyStatus || deployKeyUsable)(keyPath)) return { ok: false, code: 'PORTFOLIO_DEPLOY_KEY_UNAVAILABLE' }
-  return { ok: true, config: { host: adminProfile.target, sshPort: 22, sshUser: DEPLOY_USER, sshIdentityFile: keyPath } }
+  const deploy = await (deps.deployConfig || readWebsiteDeployConfig)()
+  if (!deploy.ok) return { ok: false, code: deploy.code }
+  const { sshUser, sshIdentityFile } = deploy.config
+  if (!await (deps.keyStatus || deployKeyUsable)(sshIdentityFile)) return { ok: false, code: 'PORTFOLIO_DEPLOY_KEY_UNAVAILABLE' }
+  return { ok: true, config: { host: adminProfile.target, sshPort: 22, sshUser, sshIdentityFile } }
 }
 
 /** One Babuni Dev administrator backed by the existing host identity.

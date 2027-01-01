@@ -1,0 +1,4 @@
+{
+  "sshUser": "deploy-user",
+  "sshIdentityFile": "/home/operator/.ssh/website_deploy_key"
+}

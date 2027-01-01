@@ -139,10 +139,12 @@ test('installer never overwrites other startup entries',()=>{
 // Fingerprints per key file, so both approved keys can be told apart.
 function twoKeys(cancelled='') {
   const f=fixture()
-  const deploy=join(f.root,'.ssh','id_ed25519_babuni_deploy')
+  const deploy=join(f.root,'.ssh','website_deploy_key')
   mkdirSync(join(f.root,'.ssh'),{mode:0o700})
   writeFileSync(deploy,'synthetic',{mode:0o600})
   writeFileSync(deploy+'.pub','ssh-ed25519 synthetic deploy\n')
+  writeFileSync(join(f.configHome,'babuni-admin','website-deploy.json'),
+    JSON.stringify({sshUser:'deploy-user',sshIdentityFile:deploy}),{mode:0o600})
   writeFileSync(join(f.root,'.ssh','id_unrelated'),'synthetic',{mode:0o600})
   writeFileSync(join(f.root,'bin','ssh-keygen'),'#!/bin/sh\necho "256 SHA256:$(basename "$2" .pub | tr -d _) x (ED25519)"\n',{mode:0o700})
   writeFileSync(join(f.root,'bin','ssh-add'),[
@@ -161,7 +163,7 @@ test('login loads the server key and the website deployment key, and no other',(
   try {
     assert.match(run(f.env,'status').stdout,/SSH_LOGIN_IDENTITY_NOT_LOADED/)
     assert.equal(run(f.env,'run').status,0)
-    assert.deepEqual(f.asked(),['identity','id_ed25519_babuni_deploy'])
+    assert.deepEqual(f.asked(),['identity','website_deploy_key'])
     assert.match(run(f.env,'status').stdout,/SSH_LOGIN_IDENTITY_READY/)
     assert.equal(run(f.env,'run').status,0)
     assert.equal(f.asked().length,2)
@@ -172,7 +174,7 @@ test('one cancelled key does not stop the other, and an unsafe deployment key is
   const cancelled=twoKeys('identity')
   try {
     assert.equal(run(cancelled.env,'run').status,1)
-    assert.deepEqual(cancelled.asked(),['identity','id_ed25519_babuni_deploy'])
+    assert.deepEqual(cancelled.asked(),['identity','website_deploy_key'])
   } finally {rmSync(cancelled.root,{recursive:true,force:true})}
   const unsafe=twoKeys()
   try {

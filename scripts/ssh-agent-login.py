@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """Opt-in desktop-login loader for Babuni Admin's approved SSH identities:
-the configured Morkahja key and the fixed babuni.dev deployment key.
+the configured Morkahja key and the configured website deployment key.
 
 Never starts an agent, stores a passphrase, contacts a server or writes a key.
 Only the operator can enable the XDG autostart entry using 'install'.
@@ -18,7 +18,6 @@ import time
 
 MARKER = "X-BabuniAdmin-Managed=true"
 NAME = "babuni-admin-ssh-agent.desktop"
-DEPLOY_KEY_NAME = "id_ed25519_babuni_deploy"
 ALLOWED = {"run", "status", "install", "uninstall"}
 
 
@@ -28,6 +27,10 @@ def home():
 
 def config_file():
     return Path(os.environ.get("XDG_CONFIG_HOME", str(home() / ".config"))) / "babuni-admin" / "morkahja-probe.json"
+
+
+def deploy_file():
+    return config_file().with_name("website-deploy.json")
 
 
 def safe_regular(path, private=False):
@@ -99,13 +102,23 @@ def askpass_program():
 
 
 def identities():
-    """The approved Morkahja key, then the website deployment key if this PC has one."""
+    """The approved Morkahja key, then the website deployment key if this PC has settings for one."""
     key, error = identity()
     if error:
         return None, error
     keys = [key]
-    deploy = home() / ".ssh" / DEPLOY_KEY_NAME
-    if deploy != key and os.path.lexists(deploy):
+    settings = deploy_file()
+    if not os.path.lexists(settings):
+        return keys, None
+    try:
+        value = json.loads(settings.read_text(encoding="utf-8")).get("sshIdentityFile") \
+            if safe_regular(settings, private=True) else None
+    except (OSError, ValueError, AttributeError):
+        value = None
+    if not isinstance(value, str) or not os.path.isabs(value):
+        return keys, "SSH_LOGIN_DEPLOY_KEY_UNAVAILABLE"
+    deploy = Path(value)
+    if deploy != key:
         if not safe_regular(deploy, private=True) or not safe_regular(Path(str(deploy) + ".pub")):
             return keys, "SSH_LOGIN_DEPLOY_KEY_UNAVAILABLE"
         keys.append(deploy)

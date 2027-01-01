@@ -1,6 +1,7 @@
 import { spawn } from 'node:child_process'
 import { accessSync, constants } from 'node:fs'
-import { deployKeyPath, deployKeyUsable } from './babuniDevConnections.mjs'
+import { deployKeyUsable } from './babuniDevConnections.mjs'
+import { readWebsiteDeployConfig } from './websiteDeployConfig.mjs'
 
 // Loads the one website deployment key into the desktop's existing SSH agent
 // when Babuni presses the button. `ssh-add` asks for the passphrase through
@@ -45,11 +46,16 @@ async function agentHolds(fingerprint, env) {
 
 let active = false
 
-export async function loadDeployKey({ env = process.env, keyPath = deployKeyPath(), askpass = ASKPASS,
+export async function loadDeployKey({ env = process.env, keyPath, askpass = ASKPASS,
   timeout = PASSPHRASE_TIMEOUT } = {}) {
   if (active) return { ok: false, error: 'DEPLOY_KEY_BUSY' }
   active = true
   try {
+    if (!keyPath) {
+      const deploy = await readWebsiteDeployConfig(env)
+      if (!deploy.ok) return { ok: false, error: deploy.code }
+      keyPath = deploy.config.sshIdentityFile
+    }
     if (!await deployKeyUsable(keyPath)) return { ok: false, error: 'PORTFOLIO_DEPLOY_KEY_UNAVAILABLE' }
     if (!env.SSH_AUTH_SOCK) return { ok: false, error: 'DEPLOY_KEY_AGENT_UNAVAILABLE' }
     const childEnv = keyAgentEnvironment(env, askpass)

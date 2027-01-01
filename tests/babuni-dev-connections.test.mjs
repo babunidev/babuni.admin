@@ -1,3 +1,4 @@
+import { readWebsiteDeployConfig } from '../local-service/websiteDeployConfig.mjs'
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import {
@@ -88,11 +89,12 @@ test('one portfolio administrator inherits approved host identity but no write c
     githubLookup:async()=>({full_name:PORTFOLIO_GITHUB_REPO,default_branch:'main'}),
     websiteLookup:async()=>({status:200,contentType:'text/html'}),
     sshPreflight:async()=>({code:'SSH_HOST_KEY_PINNED_OFFLINE'}),
+    deployConfig:async()=>({ok:true,config:{sshUser:'deploy-user',sshIdentityFile:'/home/operator/.ssh/website_deploy_key'}}),
     keyStatus:async()=>true,
     sshLookup:async config=>{sshCalls++;assert.equal(config.host,profile.target)
-      assert.equal(config.sshUser,'babunideploy')
+      assert.equal(config.sshUser,'deploy-user')
       assert.equal(config.sshPort,22)
-      assert.match(config.sshIdentityFile,/id_ed25519_babuni_deploy$/)
+      assert.match(config.sshIdentityFile,/website_deploy_key$/)
       return {ok:true,code:'PORTFOLIO_SSH_STAGING_VERIFIED'}},
   }
   const status=await checkBabuniDevAdministrator(profile,options)
@@ -132,15 +134,28 @@ test('portfolio SSH preflight does not require enabling Morkahja moderation', as
     githubLookup:async()=>({full_name:PORTFOLIO_GITHUB_REPO,default_branch:'main'}),
     websiteLookup:async()=>({status:200,contentType:'text/html'}),
     sshPreflight:async()=>{calls++;return {code:'SSH_HOST_KEY_PINNED_OFFLINE'}},
+    deployConfig:async()=>({ok:true,config:{sshUser:'deploy-user',sshIdentityFile:'/home/operator/.ssh/website_deploy_key'}}),
     keyStatus:async()=>true,
     sshLookup:async config=>{
       assert.deepEqual(Object.keys(config).sort(),
         ['host','sshIdentityFile','sshPort','sshUser'])
-      assert.equal(config.sshUser,'babunideploy')
+      assert.equal(config.sshUser,'deploy-user')
       return {ok:true,code:'PORTFOLIO_SSH_STAGING_VERIFIED'}
     },
   })
   assert.equal(status.ok,true)
   assert.equal(calls,1)
   assert.notEqual(status.ssh.code,'REMOTE_MODERATION_DISABLED')
+})
+
+test('a missing private deployment file stops the SSH check with its own code', async () => {
+  const profile = {projectId:'morkahja',kind:'postgres-ssh-moderation',target:'owner.example.invalid'}
+  const status = await checkBabuniDevAdministrator(profile,{
+    githubLookup:async()=>({full_name:PORTFOLIO_GITHUB_REPO,default_branch:'main'}),
+    websiteLookup:async()=>({status:200,contentType:'text/html'}),
+    sshPreflight:async()=>({code:'SSH_HOST_KEY_PINNED_OFFLINE'}),
+    deployConfig:()=>readWebsiteDeployConfig({BABUNI_WEBSITE_DEPLOY_CONFIG:'/nonexistent/website-deploy.json'}),
+    sshLookup:async()=>{throw Error('should not run')},
+  })
+  assert.equal(status.ssh.code,'PORTFOLIO_DEPLOY_CONFIG_MISSING')
 })
