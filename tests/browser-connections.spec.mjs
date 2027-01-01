@@ -106,7 +106,12 @@ test('Overview renders aggregates automatically, retains real zeros and never po
           overview:{players:4,avatars:6,activeSessions:1,eventsLast24h:2,...metrics},
           playerPage:{page:1,pageSize:20,total:0,players:[]},
         }}
-      }else response={profiles:[{id:'fixture',projectId:'morkahja',
+      }else if(path.endsWith('/morkahja/dev-stack'))response={state:'stopped',repo:'/fixture',logs:'/fixture/logs',
+        checkedAt:'2026-11-05T12:00:00Z',parts:[
+          {id:'backend',label:'Game server',port:3000,state:'stopped'},
+          {id:'frontend',label:'Game client',port:5173,state:'stopped'}]}
+      else if(path.endsWith('/morkahja/database-backup-status'))response={lastBackupAt:null}
+      else response={profiles:[{id:'fixture',projectId:'morkahja',
         kind:'postgres-ssh-moderation',displayName:'Admin fixture',
         target:'fixture.example.invalid'}]}
       await route.fulfill({status:200,contentType:'application/json',body:JSON.stringify(response)})

@@ -17,6 +17,10 @@ after(async () => {
   await browser?.close()
 })
 
+const BABUNI_DEV_PAGES = ['/babuni-dev', '/babuni-dev/documents', '/babuni-dev/repositories', '/babuni-dev/statistics']
+const babuniDevPages = page => page.getByRole('navigation', { name: 'babuni.dev navigation' })
+  .getByRole('link').evaluateAll(links => links.map(link => link.getAttribute('href')))
+
 async function openPage(path = '/', viewport) {
   const context = await browser.newContext({
     viewport: viewport ?? { width: 1280, height: 800 },
@@ -34,7 +38,7 @@ test('Babuni Dev overview renders its own navigation and no Morkahja server head
     assert.equal(await page.title().then(t => typeof t), 'string')
     await page.getByRole('heading', { name: 'Babuni Dev', exact: true }).waitFor()
     assert.equal(await page.getByRole('navigation', { name: 'Workspaces' }).getByRole('link', { name: 'babuni.dev' }).getAttribute('aria-current'), 'page')
-    assert.equal(await page.getByRole('navigation', { name: 'babuni.dev navigation' }).getByRole('link').count(), 3)
+    assert.deepEqual(await babuniDevPages(page), BABUNI_DEV_PAGES)
     await page.getByRole('heading', { name: 'Not available yet' }).waitFor()
     assert.equal(await page.getByText('www.babuni.dev', { exact: true }).isVisible(), true)
     assert.equal(await page.getByRole('navigation', { name: 'Morkahja navigation' }).count(), 0)
@@ -63,7 +67,7 @@ test('switching workspaces updates rendered header, links, URL, and browser hist
     await places.getByRole('link', { name: 'babuni.dev' }).click()
     await page.waitForURL(origin + '/babuni-dev')
     await page.getByRole('heading', { name: 'Not available yet' }).waitFor()
-    assert.equal(await page.getByRole('navigation', { name: 'babuni.dev navigation' }).getByRole('link').count(), 3)
+    assert.deepEqual(await babuniDevPages(page), BABUNI_DEV_PAGES)
 
     await page.goBack()
     await page.waitForURL(origin + '/players')

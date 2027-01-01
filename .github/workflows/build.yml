@@ -99,6 +99,8 @@ jobs:
           mkdir -p "$RUNNER_TEMP/connection-fixture/game"
           cp tests/fixtures/legacy/*.json "$RUNNER_TEMP/connection-fixture/game/"
           echo "BABUNI_BROWSER_TEST_GAME_ROOT=$RUNNER_TEMP/connection-fixture" >> "$GITHUB_ENV"
+          # The launcher switches moderation on for the operator; this job checks the closed gate.
+          BABUNI_MORKAHJA_REMOTE_MODERATION=disabled \
           BABUNI_TEST_PROFILE_FILE="$RUNNER_TEMP/profiles.json" \
           npm run dev -- --port 5185 > "$RUNNER_TEMP/connection-browser.log" 2>&1 &
           for i in $(seq 1 40); do
