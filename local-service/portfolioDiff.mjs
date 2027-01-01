@@ -1,4 +1,5 @@
 import { execFile } from 'node:child_process'
+import { childEnvironment } from './childEnvironment.mjs'
 import { mkdtemp, readFile, rm, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
@@ -15,7 +16,7 @@ const TEXT = /\.(md|markdown|txt)$/i
 const CONNECTIONS = 'src/content/project-repositories.json'
 
 const run = (command, args, options = {}) => new Promise((resolve, reject) =>
-  execFile(command, args, { timeout: 20000, maxBuffer: MAX_BYTES + 65536, ...options },
+  execFile(command, args, { timeout: 20000, maxBuffer: MAX_BYTES + 65536, env: childEnvironment(), ...options },
     (error, stdout) => error && !(options.allowExit1 && error.code === 1) ? reject(error) : resolve(stdout)))
 
 const ghRead = {

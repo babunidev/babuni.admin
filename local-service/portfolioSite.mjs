@@ -1,6 +1,7 @@
 import { spawn, execFile } from 'node:child_process'
 import { readFile, stat } from 'node:fs/promises'
 import { join } from 'node:path'
+import { childEnvironment } from './childEnvironment.mjs'
 import { checkoutPath } from './portfolioDocuments.mjs'
 import { withPublishLock } from './publishLock.mjs'
 import { readBuildSettings, siteBuildEnv } from './portfolioBuildSettings.mjs'
@@ -32,7 +33,7 @@ export function resetSiteState() { lastPullCheck = null; lastSiteCheck = null; l
 
 const git = (args, cwd, timeout = 30000) => new Promise((resolve, reject) =>
   execFile('git', args, {
-    cwd, timeout, maxBuffer: 1 << 24, env: { ...process.env, GIT_TERMINAL_PROMPT: '0' },
+    cwd, timeout, maxBuffer: 1 << 24, env: childEnvironment({ GIT_TERMINAL_PROMPT: '0' }),
   }, (error, out) => error ? reject(error) : resolve(out.trim())))
 
 /** Unique connected source repositories, read from the checkout's own connection map. */
@@ -60,7 +61,7 @@ function runScript(command, args, { cwd, timeout, env }) {
     let child
     try {
       child = spawn(command, args, {
-        cwd, shell: false, detached: true, stdio: ['ignore', 'pipe', 'pipe'], env: { ...process.env, ...env },
+        cwd, shell: false, detached: true, stdio: ['ignore', 'pipe', 'pipe'], env: childEnvironment(env),
       })
     } catch { return resolve({ code: null, startFailed: true, out: '', err: '' }) }
     let out = '', err = '', done = false
@@ -278,7 +279,7 @@ const RELEASE_URL = 'https://www.babuni.dev/release.txt'
 const GITHUB_OWNER = 'babunidev'
 
 const execText = (command, args, timeout = 20000) => new Promise((resolve, reject) =>
-  execFile(command, args, { timeout, maxBuffer: 1 << 22 }, (error, out) => error ? reject(error) : resolve(out.trim())))
+  execFile(command, args, { timeout, maxBuffer: 1 << 22, env: childEnvironment() }, (error, out) => error ? reject(error) : resolve(out.trim())))
 
 /** The release name the live site reports, e.g. 20261110-004601-fd89891-site. */
 export function parseReleaseName(name) {

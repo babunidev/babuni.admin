@@ -2,6 +2,7 @@ import { spawn, execFile } from 'node:child_process'
 import { stat } from 'node:fs/promises'
 import { homedir } from 'node:os'
 import { join } from 'node:path'
+import { childEnvironment } from './childEnvironment.mjs'
 import { withPublishLock } from './publishLock.mjs'
 
 // Fixed, server-owned scope: the babuni.dev checkout and its standard documents.
@@ -29,7 +30,7 @@ export function parsePublishOutput(text) {
 }
 
 const git = (args, cwd) => new Promise((resolve, reject) =>
-  execFile('git', args, { cwd, timeout: 30000, maxBuffer: 1 << 20 }, (error, out) =>
+  execFile('git', args, { cwd, timeout: 30000, maxBuffer: 1 << 20, env: childEnvironment() }, (error, out) =>
     error ? reject(error) : resolve(out)))
 
 export async function listDocuments(checkout = checkoutPath()) {
@@ -47,7 +48,7 @@ export async function runPublish(path, apply = false, checkout = checkoutPath())
   try { await stat(script) } catch { throw new Error('CHECKOUT_UNAVAILABLE') }
   return withPublishLock('document', () => new Promise(resolve => {
     const child = spawn(script, apply ? [path, '--apply'] : [path], {
-      cwd: checkout, shell: false, stdio: ['ignore', 'pipe', 'pipe'],
+      cwd: checkout, shell: false, stdio: ['ignore', 'pipe', 'pipe'], env: childEnvironment(),
     })
     let out = '', size = 0, done = false
     const finish = value => { if (done) return; done = true; clearTimeout(timer); resolve(value) }

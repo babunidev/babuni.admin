@@ -5,7 +5,7 @@ import { accessSync, constants, createWriteStream, mkdirSync, statSync, renameSy
 import { homedir } from 'node:os'
 import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
-import { launcherEnv } from '../scripts/devEnv.mjs'
+import { launcherEnv, serviceEnv } from '../scripts/devEnv.mjs'
 import { createUiGateway } from '../local-service/uiGateway.mjs'
 import { attachSessionHeader } from './sessionHeader.mjs'
 import { needsBuild, recordBuild, sourceVersion } from './buildCheck.mjs'
@@ -91,7 +91,7 @@ function serviceHealthy(token) {
 
 async function startService(env) {
   if (quitting) throw new Error('Quitting')
-  service = runNode(['--experimental-strip-types', join(ROOT, 'local-service', 'server.mjs')], env)
+  service = runNode(['--experimental-strip-types', join(ROOT, 'local-service', 'server.mjs')], serviceEnv(env))
   service.stdout.pipe(log, {end: false})
   service.stderr.pipe(log, {end: false})
   let exited = null

@@ -1,7 +1,7 @@
 import {test} from 'node:test'
 import assert from 'node:assert/strict'
 import {spawn} from 'node:child_process'
-import {chmodSync,existsSync,mkdirSync,mkdtempSync,readFileSync,rmSync,statSync,symlinkSync,writeFileSync} from 'node:fs'
+import {chmodSync,mkdirSync,mkdtempSync,readFileSync,rmSync,statSync,symlinkSync,writeFileSync} from 'node:fs'
 import {createServer} from 'node:net'
 import {tmpdir} from 'node:os'
 import {join} from 'node:path'
@@ -119,6 +119,6 @@ test('a failing log is shown on the answer while the action keeps its own result
     assert.equal(done.body.published,true)
     assert.equal(done.body.actionLog,'failed')
     assert.equal((await s.post('/portfolio/document-check',{path:'README.md'})).body.actionLog,undefined)
-    assert.ok(existsSync(join(dir,'tokens-seen')))
+    assert.equal(readFileSync(join(dir,'tokens-seen'),'utf8').trim(),'0','the publish script got no service token')
   } finally {await s.stop();rmSync(dir,{recursive:true,force:true})}
 })

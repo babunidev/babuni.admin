@@ -37,6 +37,9 @@ import { LocalConnectionRegistry } from '../vite/localConnectionRegistry.ts'
 
 const PORT = Number(process.env.BABUNI_LOCAL_SERVICE_PORT || '5191')
 const TOKEN = process.env.BABUNI_LOCAL_SERVICE_TOKEN
+// Kept here only: no program this service starts needs either token.
+delete process.env.BABUNI_LOCAL_SERVICE_TOKEN
+delete process.env.BABUNI_UI_SESSION_TOKEN
 const UI_PORT = Number(process.env.BABUNI_UI_PORT || '5180')
 if (!TOKEN || TOKEN.length < 32 || !Number.isInteger(PORT) || PORT < 1024 || PORT > 65535 ||
   !Number.isInteger(UI_PORT) || UI_PORT < 1024 || UI_PORT > 65535) {

@@ -1,6 +1,7 @@
 import { execFile } from 'node:child_process'
 import { readFile, writeFile, mkdir } from 'node:fs/promises'
 import { join, dirname } from 'node:path'
+import { childEnvironment } from './childEnvironment.mjs'
 
 const FILES = {
   encounters: 'encountersdata.json',
@@ -25,7 +26,7 @@ const IMAGE_LABELS = {
 const git = (args, cwd, timeout = 30000) => new Promise((resolve, reject) => {
   execFile('git', args, {
     cwd, timeout, maxBuffer: 8 << 20,
-    env: { ...process.env, GIT_TERMINAL_PROMPT: '0' },
+    env: childEnvironment({ GIT_TERMINAL_PROMPT: '0' }),
   }, (error, stdout, stderr) => {
     if (error) {
       const failure = new Error('GIT_FAILED')

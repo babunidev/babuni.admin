@@ -1,4 +1,5 @@
 import { execFile } from 'node:child_process'
+import { childEnvironment } from './childEnvironment.mjs'
 import { readFile } from 'node:fs/promises'
 import { join } from 'node:path'
 import { checkoutPath } from './portfolioDocuments.mjs'
@@ -20,7 +21,7 @@ const MARKDOWN = /\.(md|markdown)$/i
 
 const run = (args, { timeout = 30000, allowFailure = false } = {}) => new Promise((resolve, reject) =>
   execFile('gh', args, {
-    timeout, maxBuffer: 1 << 25, env: { ...process.env, GH_PROMPT_DISABLED: '1', GIT_TERMINAL_PROMPT: '0' },
+    timeout, maxBuffer: 1 << 25, env: childEnvironment({ GH_PROMPT_DISABLED: '1', GIT_TERMINAL_PROMPT: '0' }),
   }, (error, stdout) => {
     if (error && !(allowFailure && stdout)) return reject(error)
     resolve(stdout)

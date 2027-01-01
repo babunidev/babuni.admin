@@ -1,3 +1,4 @@
+import {childEnvironment} from './childEnvironment.mjs'
 import { spawn } from 'node:child_process'
 import { accessSync, constants } from 'node:fs'
 import { mkdir, mkdtemp, open, readdir, readFile, rename, rm, stat, writeFile } from 'node:fs/promises'
@@ -191,7 +192,7 @@ const tabTitle = session => clean(session.name || session.project || session.id.
   .replace(/[^\p{L}\p{N} ._-]/gu, '') || session.id.slice(0, 8)
 
 let launcher = (command, args) => {
-  const child = spawn(command, args, {detached: true, stdio: 'ignore', shell: false})
+  const child = spawn(command, args, {detached: true, stdio: 'ignore', shell: false, env: childEnvironment()})
   child.on('error', () => {})
   child.unref()
 }

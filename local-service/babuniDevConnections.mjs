@@ -1,6 +1,7 @@
 import { spawn } from 'node:child_process'
 import { preflightSshHost, validSshHostname } from './sshHostPreflight.mjs'
 import { buildContentSshArgs } from './morkahjaContentRunner.mjs'
+import { childEnvironment } from './childEnvironment.mjs'
 import { lstat } from 'node:fs/promises'
 import { homedir } from 'node:os'
 import { join } from 'node:path'
@@ -28,7 +29,7 @@ export async function readPortfolioGithubMetadata() {
   return await new Promise((resolve, reject) => {
     const child = spawn('gh', [
       'api', '--hostname', 'github.com', 'repos/' + PORTFOLIO_GITHUB_REPO,
-    ], { shell: false, stdio: ['ignore', 'pipe', 'ignore'] })
+    ], { shell: false, stdio: ['ignore', 'pipe', 'ignore'], env: childEnvironment() })
     let output = ''
     let finished = false
     const complete = (error, value) => {

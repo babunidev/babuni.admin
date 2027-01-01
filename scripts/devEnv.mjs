@@ -1,5 +1,10 @@
 import { randomBytes } from 'node:crypto'
 
+/** The local service checks only its own key; the page's session stays with the UI server. */
+export function serviceEnv({BABUNI_UI_SESSION_TOKEN: _session, ...env}) {
+  return env
+}
+
 // Environment for the local service and Vite started by `npm run dev`.
 // Morkahja moderation is always on for the operator's own launcher (creative
 // decision, 2026-11-14). An explicit BABUNI_MORKAHJA_REMOTE_MODERATION value in
