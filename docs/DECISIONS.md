@@ -1,4 +1,15 @@
 # Babuni Admin — Decisions and Alternatives
+
+## 2027-01-01 — Private server settings and a private session
+
+**Decision:** Server address, logins and key paths come from owner-only files outside the repository; the repository holds only examples with placeholder values. In the desktop program Electron's main process adds the session to its own window's requests. Administrative actions are recorded locally, and a log failure is shown without changing the action's result.
+
+**Why:** The repository is public, and my operating details do not belong in it. A session that is handed out on request does not separate the window from other programs on the PC. A record that fails silently cannot be trusted, and one that fails an action which already happened would be wrong too.
+
+**Alternatives not taken:** Making the repository private remains possible but does not replace the separation. Falling back to old fixed values when a settings file is missing would have kept them in the code; a clear message is shown instead. The browser mode for development keeps its session guard, because no Electron process is there to add the session.
+
+**Attribution:** Babuni asked for the security review to be finished; Claude Code (Claude Opus 5.6) proposed and built this.
+
 ## 2026-12-25 — The login helper loads two fixed keys
 
 **Creative direction:** Load the website deployment key at desktop login as well.

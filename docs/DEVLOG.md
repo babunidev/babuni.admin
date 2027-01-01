@@ -1,5 +1,9 @@
 # Babuni Admin — Development Journal
 
+## 2027-01-01 — Finishing the security review
+
+I asked for the open points of my security review to be finished properly, without losing any history and without publishing details that could endanger how I run my projects. Claude Code (Claude Opus 5.6) checked each point in the code first. The desktop program now keeps its session to itself, important actions are written to a private log, a timeout can no longer undo a permanent ban by accident, and my server details moved from the code into private files on my PC. The one-time server scripts have one safe way to run. Claude Code also repaired two browser checks that had been failing on GitHub for weeks because they described an older version of the app. **Verification:** 202/202 unit tests, 18/18 integration tests, all four browser suites (6, 8, 1 and 4) and 7/7 PostgreSQL tests against throwaway fixtures; typecheck, lint and build. The desktop program was started in an empty test profile: its window worked, and requests from outside it were refused. No live server was contacted.
+
 ## 2026-12-27 — Keep the local administration boundary secure
 
 Protecting my running projects matters more to me than hiding ordinary public information. ChatGPT (GPT-6.2) strengthened the desktop gateway's static file boundary and the local service's handling of incoming JSON, preserving the existing operator workflow and authorization checks. Regression tests cover the changed behavior; CI and a later desktop update remain separate. No live administrative operation was performed.

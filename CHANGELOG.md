@@ -1,5 +1,17 @@
 # Babuni Admin — Changelog
 
+## 2027-01-01 — Stricter local sessions, an action log and private server settings
+
+- **Security (Babuni's direction):** finish the open points of the local security review. Claude Code (Claude Opus 5.6).
+- **Session:** in the desktop program the session token stays in Electron's main process, which adds it to the window's own requests (`desktop/sessionHeader.mjs`). The page no longer receives it, and the gateway no longer hands it out. `npm run dev` keeps its existing session guard for the browser.
+- **Action log:** bans, timeouts, unbans, content saves, image uploads, database backups, document updates, publishing and release cleanup are recorded next to the skill restores in `~/.local/state/babuni-admin/morkahja-actions.jsonl` (mode 600): time, operator, action, target and result, without reasons, contents or tokens. If the log cannot be written, a separate notice says so and the action's own result stays as it is (`local-service/actionLog.mjs`).
+- **Fixed:** a timeout no longer replaces a permanent ban. It is refused with a message to remove the ban first, also in the older local database mode.
+- **Server setup:** `node scripts/server-setup.mjs <task>` runs the one-time server scripts from a private temporary folder in Python's isolated mode and removes the folder afterwards. It replaces the copy-and-paste commands in the scripts and on the Statistics page; `--print` shows the command without connecting.
+- **Private settings:** server address, logins and key paths are read from owner-only files outside the repository. The website deployment login now needs `~/.config/babuni-admin/website-deploy.json`; `config/` holds examples with placeholder values. A missing or unsafe file is reported with its own message.
+- **Child programs:** git, GitHub CLI, the website scripts and Konsole no longer receive the service's tokens.
+- **CI:** the browser jobs had failed since November because their expectations were older than the app: the Babuni Dev navigation gained Statistics, and the development launcher switched moderation on by default. The tests now check the current pages by name, and the isolated connection job switches moderation off explicitly. The Overview test also answers the two requests that page has made since November and December.
+- **Verification:** 202/202 unit tests, 18/18 integration tests, all four browser suites (6, 8, 1 and 4) and 7/7 PostgreSQL tests against throwaway fixtures; typecheck, lint and build. The desktop program was started in an empty test profile: its window worked, and requests from outside it were refused. No live server was contacted and no server script was run; the installed program is not updated yet.
+
 ## 2027-01-01 — General descriptions of private operation
 
 - **Documentation:** at Babuni's request, rewrite passages that describe their own server setup as general descriptions. Dates, decisions, results and attribution are unchanged; the original details are kept in the git-ignored `docs/private/OPERATIONS.md`. Claude Code (Claude Opus 5.6).
@@ -11,13 +23,13 @@
 ## 2026-12-25 — Both SSH keys at desktop login
 
 - **Babuni's direction:** extend the login autostart so it also loads the website deployment key. Claude Code (Claude Opus 5.6).
-- `scripts/ssh-agent-login.py` now loads the configured Morkahja key and then the fixed `~/.ssh/id_ed25519_babuni_deploy`, if that file exists. A cancelled or failed key does not stop the other. `status` reports ready only when both are loaded; an unsafe or incomplete deployment key is skipped and reported as `SSH_LOGIN_DEPLOY_KEY_UNAVAILABLE`.
+- `scripts/ssh-agent-login.py` now loads the configured Morkahja key and then the website deployment key, if this PC has one. A cancelled or failed key does not stop the other. `status` reports ready only when both are loaded; an unsafe or incomplete deployment key is skipped and reported as `SSH_LOGIN_DEPLOY_KEY_UNAVAILABLE`.
 - **Verification:** 185/185 tests and lint, with fake `ssh-add` and `ssh-keygen`. Babuni still has to run the installer once to replace the installed copy; a real login with both keys is not yet verified.
 
 ## 2026-12-25 — Load the deployment key from Statistics
 
 - **Babuni's direction:** Statistics showed a red message because the website deployment key was not in the SSH agent; add a button that loads it. Claude Code (Claude Opus 5.6).
-- When the server refuses the deployment key, **Load deployment key…** appears under the message. It opens KDE's password window (`ksshaskpass`), adds only `~/.ssh/id_ed25519_babuni_deploy` to the existing agent and then reads the statistics again. Cancelling, a three-minute timeout or a missing agent each show their own message.
+- When the server refuses the deployment key, **Load deployment key…** appears under the message. It opens KDE's password window (`ksshaskpass`), adds only the website deployment key to the existing agent and then reads the statistics again. Cancelling, a three-minute timeout or a missing agent each show their own message.
 - `local-service/deployKeyAgent.mjs`, route `POST /portfolio/deploy-key-load`. The passphrase goes from the password window to `ssh-add`; the service, the page and the logs never receive it. The key path is fixed and nothing from the page selects a key or command.
 - **Verification:** 183/183 tests, typecheck and lint; the button's waiting, cancelled and successful states in a browser with mock data. The new function loaded the real key on Nobara, after which the live report was read. The button itself has not yet been pressed in the desktop program.
 - Not changed: the login autostart helper still loads only the Morkahja server key, so the deployment key needs one press after each login.

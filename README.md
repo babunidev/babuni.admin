@@ -70,6 +70,8 @@ Other commands and verified test boundaries are documented in [testing](docs/TES
 
 ## Connections and credentials
 
+The server address, SSH logins and key paths are kept in owner-only files (mode 600) in `~/.config/babuni-admin/`: `morkahja-moderation.json` for the administrator login and `website-deploy.json` for the website deployment login. `config/` has examples with placeholder values. One-time server scripts run with `node scripts/server-setup.mjs <task>`; add `--print` to see the command without connecting.
+
 Connection profiles are stored locally. The application separates non-secret configuration from credentials managed through Linux Secret Service, and uses explicitly approved connections for remote data. The existing KDE/Nobara SSH agent can provide the necessary private-key access without copying keys into the repository.
 
 Useful operator commands:
