@@ -84,14 +84,14 @@ This is the one list of what is still open. The dated sections below stay as his
 ## 2026-11-07 — Portfolio SSH does not depend on Morkahja moderation
 
 - [x] Fix Babuni Dev connection check blocked by `REMOTE_MODERATION_DISABLED` despite GitHub and HTTPS success on the operator's desktop.
-- [x] Reuse the approved VPS host key and website-specific `babunideploy` key without enabling unrelated Morkahja database/moderation features.
+- [x] Reuse the approved VPS host key and website-specific deployment key without enabling unrelated Morkahja database/moderation features.
 - [x] Verify dedicated deployment-key authentication, readable live release, and release-directory permissions on Nobara.
 
 ## 2026-11-07 — One configured portfolio administrator
 
 - [x] Replace two manual Babuni Dev setup cards with one project-specific administrator panel based on the existing owner connection to the shared VPS.
 - [x] Preserve automatic Morkahja Overview, Moderation, Content, and image cache behavior in the same app.
-- [x] Implement fixed-scope GitHub/HTTPS/SSH read-only checks, reusing the approved VPS host fingerprint and the already configured dedicated `babunideploy` identity/key without exposing a password or creating another UI profile.
+- [x] Implement fixed-scope GitHub/HTTPS/SSH read-only checks, reusing the approved VPS host fingerprint and the already configured dedicated deployment identity without exposing a password or creating another UI profile.
 - [x] Add an explicitly triggered, narrowly scoped retirement action for the superseded `postgres-ssh` Morkahja server profile; keep the primary administrator and any credential untouched.
 - [x] Verify the three checks on the Nobara desktop (2026-11-08). The old profile was retired on 2026-11-10.
 - [ ] Implement Babuni Dev document editing, reviewed GitHub updates, secure website deployment and rollback; verify actual site filesystem rights before enabling writes. *(Deployment and rollback: done through Documents (2026-11-09) and Repositories (2026-11-10). Editing: in current open work.)*

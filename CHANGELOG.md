@@ -1,5 +1,9 @@
 # Babuni Admin — Changelog
 
+## 2027-01-01 — General descriptions of private operation
+
+- **Documentation:** at Babuni's request, rewrite passages that describe their own server setup as general descriptions. Dates, decisions, results and attribution are unchanged; the original details are kept in the git-ignored `docs/private/OPERATIONS.md`. Claude Code (Claude Opus 5.6).
+
 ## 2026-12-27 — Local service hardening
 
 - **Security (Babuni's direction):** reinforce the local UI's file boundary and validate request bodies using raw byte limits and strict UTF-8 decoding. Preserve existing local authorization, content operations and desktop navigation. ChatGPT (GPT-6.2) added four regression tests; CI verification pending, no installation or production change.
@@ -56,7 +60,7 @@
 - **Babuni's direction:** `docs/BRIEF_MORKAHJA_SKILL_RESTORE_BUTTON.md`: buttons that restore permanent skill charges now instead of at 03:00, for one avatar and for all, through the game's own admin endpoints. Claude Code (Claude Opus 5.5).
 - Built against the game's endpoints as they stood uncommitted in `~/Projects/MorkahjaWebApp` that evening (`POST /game-data/admin/avatars[/:playerId/:avatarId]/restore-skills`, `Authorization: Bearer <ADMIN_API_KEY>`); not yet committed or live in the game.
 - `local-service/morkahjaSkillRestore.mjs` (new): checks the request (`target` live or local, ids `[A-Za-z0-9_-]{1,128}` or none for all), calls the game, checks its answer and maps it to fixed results (`SKILL_CHOICE_PENDING`, `NO_LEARNED_SKILLS`, `AVATAR_NOT_FOUND`, `GAME_ENDPOINT_MISSING` for a game build without the endpoint…). One JSON line per action goes to `~/.local/state/babuni-admin/morkahja-actions.jsonl` (mode 600): time, operator, target, avatar or `all`, outcome.
-  - **Live:** over the administrator SSH profile, `sudo -n -u morkahja /usr/local/sbin/morkahja-restore-skills all|<playerId> <avatarId>`. That root-owned command (`scripts/morkahja-restore-skills.py`) checks its arguments, reads `ADMIN_API_KEY` from the running game process's environment and POSTs to `127.0.0.1:3000`, so the key never leaves the server. `scripts/morkahja-restore-skills-setup.py` installs it and its sudoers rule once (run by Babuni with sudo; not yet run).
+  - **Live:** over the administrator SSH profile, one fixed server command (`scripts/morkahja-restore-skills.py`) checks its arguments and calls the game on the server itself, so the admin key never leaves the server. `scripts/morkahja-restore-skills-setup.py` installs it with a narrowly scoped authorization once (run by Babuni with sudo; not yet run).
   - **Local:** `morkahjaDevStack.mjs` now starts the game backend with a fresh random `ADMIN_API_KEY` each time; the restore reads it from the backend process (only one listening on :3000 from the checkout).
 - `local-service/server.mjs`: `POST /<id>/skill-restore` (administrator profile, `ssh:moderation`).
 - UI (`SkillRestore.tsx`): **Restore skill charges** on each avatar in the player panel, with a confirmation and the game's answer (each skill's charges / maximum, or "skill choice still pending"); **Restore skill charges for all avatars** in the Moderation header, confirmed by typing `all`, showing the counts; the same for the local game next to the Overview's backend restart.
@@ -65,11 +69,11 @@
 ## 2026-12-04 — One-click database backup with a weekly reminder
 
 - **Babuni's direction:** a button in the Morkahja admin that backs up the database and downloads it straight to the PC with one click, and a reminder every week. Claude Code (Claude Opus 5.5).
-- `scripts/morkahja-db-backup-setup.py` (new, run once by Babuni with sudo on the server): installs the root-owned `/usr/local/sbin/morkahja-db-backup`, which takes no arguments and writes `pg_dump --format=custom --compress=6 morkahja` to stdout. It also adds `/etc/sudoers.d/babuni-admin-db-backup`, which lets the administrator login run exactly that command, with no arguments, as `postgres` without a password. The rule is checked with `visudo -cf` before it is installed. The script then runs one test dump that it does not keep.
-- `local-service/morkahjaDbBackup.mjs` (new): runs `sudo -n -u postgres /usr/local/sbin/morkahja-db-backup` over the administrator profile's pinned SSH options. It accepts only output starting with `PGDMP` (at most 512 MB, 10 minutes) and records the time, size and SHA-256 of the last backup in `~/.config/babuni-admin/morkahja-backup-status.json` (mode 600, no backup contents). Failures come back as fixed codes (`BACKUP_NOT_SET_UP`, `BACKUP_DUMP_FAILED`, SSH categories…).
+- `scripts/morkahja-db-backup-setup.py` (new, run once by Babuni with sudo on the server): installs one fixed backup command that takes no arguments and writes a compressed dump to stdout, with an authorization limited to exactly that command. The authorization is validated before it is installed. The script then runs one test dump that it does not keep.
+- `local-service/morkahjaDbBackup.mjs` (new): runs the fixed backup command over the administrator profile's pinned SSH options. It accepts only output starting with `PGDMP` (at most 512 MB, 10 minutes) and records the time, size and SHA-256 of the last backup in `~/.config/babuni-admin/morkahja-backup-status.json` (mode 600, no backup contents). Failures come back as fixed codes (`BACKUP_NOT_SET_UP`, `BACKUP_DUMP_FAILED`, SSH categories…).
 - `local-service/server.mjs`: `POST /<id>/database-backup` (new capability `ssh:backup` on the administrator profile only) answers with the file as `morkahja-db-YYYY-MM-DD-HHMM.dump`; `GET /morkahja/database-backup-status` serves the last backup time.
 - UI: **Back up database** in the Morkahja top bar; on every Morkahja page a reminder with **Back up now** appears when there is no backup yet or the last one is 7 days old. The browser saves the file to the usual downloads folder. `localConnectionDownload` added to the local connection client.
-- Server setup done the same evening at Babuni's request: Claude Code ran `morkahja-db-backup-setup.py` over SSH with `sudo -S`, the password typed by Babuni into a local `kdialog` and piped straight to the server. The test dump was 22.7 MB. Checked afterwards: the admin's exact command returns a `PGDMP` archive without a password, the command with arguments is refused, and any other passwordless sudo is still refused.
+- Server setup done the same evening at Babuni's request: Claude Code ran `morkahja-db-backup-setup.py` over SSH, with the administrator password entered by Babuni in a local prompt. Checked afterwards: the fixed command returns a valid archive, the command with arguments is refused, and every other privileged command is still refused.
 - Follow-up the same evening: the first live click answered `NOT_FOUND`, because the running local service had started before the backup route existed. The error now tells Babuni to restart `npm run dev`.
 - Verification: 6 new tests in `tests/morkahja-db-backup.test.mjs` (fixed command, PGDMP check, size limit, error codes, status file mode 600, setup script parses); unit suite 152/152, lint and build pass; the sudoers line passes `visudo -cf` locally. In the browser against Vite with mocked local-service answers, the reminder showed for a 9-day-old backup, **Back up now** downloaded the mocked `morkahja-db-2026-12-04-0905.dump` and the reminder went away. **Not yet run on the real server:** the setup script and a real dump are untested until Babuni runs the setup.
 
@@ -331,14 +335,14 @@
 ## 2026-11-07 — Fix portfolio SSH check blocked by Morkahja switch
 
 - Corrected the Babuni Dev administrator check after a real Nobara screenshot showed GitHub and HTTPS passing but server SSH returning `REMOTE_MODERATION_DISABLED`.
-- Babuni Dev now validates the approved VPS SSH host pin directly, then uses the pre-existing `babunideploy` key on standard SSH port 22. It no longer requires Morkahja moderation to be enabled and does not alter the game's moderation authorization.
+- Babuni Dev now validates the approved VPS SSH host pin directly, then uses the existing website deployment identity. It no longer requires Morkahja moderation to be enabled and does not alter the game's moderation authorization.
 - Improved the UI to explain connection results in readable language, while retaining detailed codes in the local service response.
 - Added isolated regression coverage; the real website SSH check still requires operator verification.
 
 ## 2026-11-07 — Consolidate Babuni Dev into one administrator connection
 
 - Replaced the two per-target Babuni Dev setup cards with one preconfigured Babuni Dev administrator view on the existing **Connection** screen.
-- Added a manual read-only check of the canonical website's deployed directory using the existing approved VPS host pin and pre-existing `babunideploy` SSH key with a fixed remote Python inspector. The probe also checks whether the deployment release directory is writable, without writing anything. No arbitrary remote filesystem access or upload is exposed.
+- Added a manual read-only check of the canonical website's deployed directory using the existing approved VPS host pin and the existing website deployment identity with a fixed remote Python inspector. The probe also checks whether the deployment release directory is writable, without writing anything. No arbitrary remote filesystem access or upload is exposed.
 - Kept GitHub CLI and public HTTPS checks as separate observable statuses; successful checks never claim write or publishing permission.
 - Added a one-time, capability-restricted retirement path for the superseded Morkahja Overview profile, removing its saved keyring entry only on the user's explicit action.
 - Added targeted tests for the integrated portfolio check. No production file, service, GitHub document or SSH credential was changed.

@@ -26,3 +26,6 @@ dist-ssr
 *.sln
 *.sw?
 __pycache__/
+
+# Private operating notes, never published
+/docs/private/

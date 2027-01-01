@@ -35,7 +35,7 @@
 
 **Creative direction:** See whether babuni.dev is visited and what people open there, in the admin, without following anyone.
 
-**Decision:** The server runs one root-owned command with no arguments (`/usr/local/sbin/babuni-statistics-report`), which the website deploy login `babunideploy` may run through one exact sudo rule. Root is needed only because the collector's database lives in its service account's private directory. The command opens the database read-only and returns every aggregate row (day, kind, project, module, count); the admin works out every range itself, so the browser never reaches the server's command line and one read serves every range. The same command reports whether the collector runs, whether Nginx has the event address and whether the live release sends events, so the tab can say "not collecting" instead of showing zeros. Whether the website is built with statistics is one saved admin setting read by every check and publish, instead of a shell variable that a restart can lose.
+**Decision:** The server runs one fixed reporting command with no arguments, with an authorization limited to that command. Elevated access is needed only because the collector's database lives in its service account's private directory. The command opens the database read-only and returns every aggregate row (day, kind, project, module, count); the admin works out every range itself, so the browser never reaches the server's command line and one read serves every range. The same command reports whether the collector runs, whether Nginx has the event address and whether the live release sends events, so the tab can say "not collecting" instead of showing zeros. Whether the website is built with statistics is one saved admin setting read by every check and publish, instead of a shell variable that a restart can lose.
 
 **Alternatives not taken:** The collector's own `report --days N` (it creates the database when missing and would need an argument through sudo). A public or loopback HTTP read address (the brief forbids a public read endpoint, and a tunnel adds a second moving part). Making the database group-readable for the deploy login (it would change the collector's private state directory). Changing the daily GitHub publish job from here (Babuni reviewed it and had it build with statistics on in the babuni.dev repository the same day).
 
@@ -457,21 +457,21 @@ To make the reuse terms explicit, I approved MIT for original administration sof
 
 **Direction (Babuni):** restore skill charges through the game's own `/game-data/admin` endpoints (brief `docs/BRIEF_MORKAHJA_SKILL_RESTORE_BUTTON.md`); keep the admin key out of the browser, the repository and the logs.
 
-**Decision:** Babuni Admin never holds the live `ADMIN_API_KEY`. A root-owned command on the server (`/usr/local/sbin/morkahja-restore-skills`), run as the game user `morkahja` through one `NOPASSWD` sudoers rule, reads the key from the running game process and calls the fixed endpoint on `127.0.0.1`. It accepts only `all` or two checked ids. The local game gets a random key per start from the admin's dev stack. Later game admin calls should follow the same pattern: one fixed command per operation, never a general proxy.
+**Decision:** Babuni Admin never holds the live `ADMIN_API_KEY`. One fixed command on the server, with a narrowly scoped authorization, calls the fixed endpoint locally, so the key stays on the server. It accepts only `all` or two checked ids. The local game gets a random key per start from the admin's dev stack. Later game admin calls should follow the same pattern: one fixed command per operation, never a general proxy.
 
 **Alternatives not taken:** storing the key in the OS keyring and calling the public `/game-data/admin` URL (the key would leave the server, and it would depend on that route staying public); a general "call any admin endpoint" command.
 
 **AI contribution:** Claude Code (Claude Opus 5.5) designed and implemented this and tested it against the local game; the server setup has not been run.
 
-## 2026-12-04 — Database backups through one fixed sudo command
+## 2026-12-04 — Database backups through one fixed server command
 
 **Direction (Babuni):** one-click download of the whole Morkahja database, with a weekly reminder.
 
-**Decision:** The `babuni_admin` PostgreSQL role stays as narrow as it is; a full dump needs read access to every table, which that role must not get. The backup runs instead as the `postgres` system user through `/usr/local/sbin/morkahja-db-backup`, a root-owned script with the database name fixed inside. The administrator login may run only that command, with no arguments, through a single `NOPASSWD` sudoers rule. Babuni installs both once with `scripts/morkahja-db-backup-setup.py`; nothing in Babuni Admin installs or changes them. The backup is read-only on the server and is not kept there. The file goes to Babuni's browser downloads, and only its time, size and hash are remembered locally for the reminder. The dump contains everything in the database, sessions and player identity data included, so the downloaded files must stay private and out of portfolio material.
+**Decision:** The administrator's database role stays as narrow as it is; a full dump needs read access to every table, which that role must not get. The backup runs instead through one fixed server command with the database name fixed inside. The authorization covers only that command, with no arguments. Babuni installs both once with `scripts/morkahja-db-backup-setup.py`; nothing in Babuni Admin installs or changes them. The backup is read-only on the server and is not kept there. The file goes to Babuni's browser downloads, and only its time, size and hash are remembered locally for the reminder. The dump contains everything in the database, sessions and player identity data included, so the downloaded files must stay private and out of portfolio material.
 
 **Alternatives not taken:** granting `pg_read_all_data` to `babuni_admin` (widens the role every moderation operation checks) or a second database login (against the single-administrator decision of 2026-11-06).
 
-**AI contribution:** Claude Code (Claude Opus 5.5) designed and implemented this and, on Babuni's request, installed it on the server the same day (verified: dump works without a password, arguments and other sudo commands are refused).
+**AI contribution:** Claude Code (Claude Opus 5.5) designed and implemented this and, on Babuni's request, installed it on the server the same day (verified: the dump works; arguments and other privileged commands are refused).
 
 ## 2026-11-16 — GitHub history is the content backup
 
