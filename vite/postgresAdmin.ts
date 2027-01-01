@@ -310,12 +310,15 @@ export async function listActivityFromPostgres(
 }
 
 
+type ModerationRefusal = { code: string; message: string }
+
 async function withModerationTransaction(
   connectionString: string,
   playerId: string,
-  update: (data: PlayerDocumentJson) => void,
+  // Returns a refusal to leave the player unchanged.
+  update: (data: PlayerDocumentJson) => ModerationRefusal | void,
   revokeSessions: boolean,
-): Promise<{ ok: boolean; message: string }> {
+): Promise<{ ok: boolean; message: string; code?: string }> {
   const client = await getPool(connectionString).connect()
   try {
     await client.query('BEGIN')
@@ -328,7 +331,11 @@ async function withModerationTransaction(
       await client.query('ROLLBACK')
       return { ok: false, message: 'Player not found' }
     }
-    update(row.data)
+    const refusal = update(row.data)
+    if (refusal) {
+      await client.query('ROLLBACK')
+      return { ok: false, ...refusal }
+    }
     await client.query('UPDATE players SET data = $2::jsonb WHERE id = $1', [
       row.id, JSON.stringify(row.data),
     ])
@@ -350,11 +357,15 @@ export async function timeoutPlayerInPostgres(
   playerId: string,
   durationMinutes: number,
   reason?: string,
-): Promise<{ ok: boolean; message: string }> {
+): Promise<{ ok: boolean; message: string; code?: string }> {
   if (!Number.isSafeInteger(durationMinutes) || durationMinutes < 1 || durationMinutes > 10080) {
     throw new Error('Invalid timeout duration')
   }
   const result = await withModerationTransaction(connectionString, playerId, data => {
+    // A timeout ends by itself, so it must never replace a permanent ban.
+    if (data.moderation?.banned === true) {
+      return { code: 'PLAYER_PERMANENTLY_BANNED', message: 'This player is permanently banned. Remove the ban first, then set a timeout.' }
+    }
     data.activeSessionId = null
     data.activeSessionExpiresAt = null
     data.moderation = {
@@ -371,7 +382,7 @@ export async function banPlayerInPostgres(
   connectionString: string,
   playerId: string,
   reason?: string,
-): Promise<{ ok: boolean; message: string }> {
+): Promise<{ ok: boolean; message: string; code?: string }> {
   const result = await withModerationTransaction(connectionString, playerId, data => {
     data.activeSessionId = null
     data.activeSessionExpiresAt = null
@@ -388,7 +399,7 @@ export async function banPlayerInPostgres(
 export async function unbanPlayerInPostgres(
   connectionString: string,
   playerId: string,
-): Promise<{ ok: boolean; message: string }> {
+): Promise<{ ok: boolean; message: string; code?: string }> {
   const result = await withModerationTransaction(connectionString, playerId, data => {
     data.moderation = { ...data.moderation, banned: false, banReason: undefined }
   }, false)

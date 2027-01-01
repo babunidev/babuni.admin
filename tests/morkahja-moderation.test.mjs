@@ -13,7 +13,7 @@ const profile={id:'e6200e1c-e539-4949-9865-aa1707a22878',
 const player={id:'test-player',data:{playerName:'Test',
   activeSessionId:'test-session',activeSessionExpiresAt:10000,
   moderation:{banned:false}}}
-function fixture({failDelete=false,badRole=false,readOnlyRole=false}={}) {
+function fixture({failDelete=false,badRole=false,readOnlyRole=false,moderation}={}) {
   const queries=[]
   let ended=false
   const client={
@@ -33,7 +33,8 @@ function fixture({failDelete=false,badRole=false,readOnlyRole=false}={}) {
         can_read_inventories:true,
         can_read_active_encounters:true,
       }]}
-      if(sql.includes('FOR UPDATE'))return {rows:[structuredClone(player)]}
+      if(sql.includes('FOR UPDATE'))return {rows:[{...structuredClone(player),
+        data:{...structuredClone(player.data),...(moderation?{moderation}:{})}}]}
       if(sql.startsWith('DELETE') && failDelete)throw Object.assign(
         new Error('Injected database failure'),{code:'23514'})
       return {rows:[]}
@@ -77,6 +78,19 @@ test('ban commits only after player update and matching session revocation',asyn
   assert.equal(updated.moderation.banned,true)
   assert.equal(updated.activeSessionId,null)
   assert.equal(updated.moderation.banReason,'test reason')
+})
+test('a timeout never replaces a permanent ban',async()=>{
+  const f=fixture({moderation:{banned:true,banReason:'kept'}})
+  const timeout={playerId:'test-player',durationMinutes:15}
+  const result=await queryMorkahjaModeration(config,'/socket','fixture','timeout',timeout,{createClient:()=>f.client})
+  assert.deepEqual(result,{ok:false,code:'PLAYER_PERMANENTLY_BANNED'})
+  assert.equal(f.queries.some(q=>/^(UPDATE|DELETE)/.test(q.sql)||q.sql==='COMMIT'),false)
+  assert.equal(f.ended(),true)
+  // An earlier timeout may still be extended or shortened.
+  const timed=fixture({moderation:{banned:false,timeoutUntil:Date.now()+60000}})
+  assert.equal((await queryMorkahjaModeration(config,'/socket','fixture','timeout',timeout,{createClient:()=>timed.client})).ok,true)
+  const unban=fixture({moderation:{banned:true,banReason:'kept'}})
+  assert.equal((await queryMorkahjaModeration(config,'/socket','fixture','unban',{playerId:'test-player'},{createClient:()=>unban.client})).ok,true)
 })
 test('failed session revocation rolls back the player update and ends the connection',async()=>{
   const f=fixture({failDelete:true})

@@ -287,6 +287,8 @@ async function mutate(client,action,request) {
   const row=ensureDocument(rows[0]),data={...row.data}
   const moderation=data.moderation && typeof data.moderation==='object' &&
     !Array.isArray(data.moderation)?{...data.moderation}:{}
+  // A timeout ends by itself, so it must never replace a permanent ban.
+  if(action==='timeout' && moderation.banned===true)return {ok:false,code:'PLAYER_PERMANENTLY_BANNED'}
   if(action==='timeout') {
     data.activeSessionId=null
     data.activeSessionExpiresAt=null

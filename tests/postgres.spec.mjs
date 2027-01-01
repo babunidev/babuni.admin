@@ -101,6 +101,10 @@ test('ban and unban SQL operations commit and missing players never succeed', as
   let state=(await pool.query('SELECT data FROM players WHERE id=$1',['fixture-a'])).rows[0].data
   assert.equal(state.moderation.banned,true)
   assert.equal((await pool.query('SELECT count(*)::int AS n FROM sessions')).rows[0].n,0)
+  const timeout=await api.timeoutPlayerInPostgres(databaseUrl,'fixture-a',15)
+  assert.equal(timeout.ok,false)
+  assert.equal(timeout.code,'PLAYER_PERMANENTLY_BANNED')
+  assert.deepEqual((await pool.query('SELECT data FROM players WHERE id=$1',['fixture-a'])).rows[0].data,state)
   const unban=await api.unbanPlayerInPostgres(databaseUrl,'fixture-a')
   assert.equal(unban.ok,true)
   state=(await pool.query('SELECT data FROM players WHERE id=$1',['fixture-a'])).rows[0].data
