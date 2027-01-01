@@ -76,7 +76,7 @@ test('remote image process receives fixed Python worker and restricted tokens on
     return child
   }
   const result=await runImageSsh({
-    host:'example.invalid',sshPort:22,sshIdentityFile:'/tmp/identity',sshUser:'babuni',
+    host:'example.invalid',sshPort:22,sshIdentityFile:'/tmp/identity',sshUser:'admin-user',
   },{kind:'encounter',name:'nerevals_sanctuary.webp'},{start})
   assert.equal(result.ok,true)
   assert.ok(args.includes('StrictHostKeyChecking=yes'))

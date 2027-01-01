@@ -12,7 +12,7 @@ import {
 } from '../local-service/morkahjaSkillRestore.mjs'
 import {logAction} from '../local-service/actionLog.mjs'
 
-const config={host:'example.test',sshUser:'babuni',sshPort:22,sshIdentityFile:'/home/x/.ssh/id'}
+const config={host:'example.test',sshUser:'admin-user',sshPort:22,sshIdentityFile:'/home/x/.ssh/id'}
 const one={target:'live',scope:'avatar',playerId:'p_1',avatarId:'a-2'}
 const all={target:'live',scope:'all'}
 

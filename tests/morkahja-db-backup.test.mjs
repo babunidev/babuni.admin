@@ -10,7 +10,7 @@ import {
   readBackupStatus,runBackupSsh,
 } from '../local-service/morkahjaDbBackup.mjs'
 
-const config={host:'example.test',sshUser:'babuni',sshPort:22,sshIdentityFile:'/home/x/.ssh/id'}
+const config={host:'example.test',sshUser:'admin-user',sshPort:22,sshIdentityFile:'/home/x/.ssh/id'}
 
 function fakeSsh({stdout=[],stderr='',code=0}) {
   const calls=[]
@@ -62,7 +62,7 @@ test('backup failures become fixed codes without server output',async()=>{
     stderr:'pg_dump: error: connection failed\n'}).start})
   assert.deepEqual(dump,{ok:false,code:'BACKUP_DUMP_FAILED'})
   const ssh=await runBackupSsh(config,{start:fakeSsh({code:255,
-    stderr:'babuni@example.test: Permission denied (publickey).\n'}).start})
+    stderr:'admin-user@example.test: Permission denied (publickey).\n'}).start})
   assert.deepEqual(ssh,{ok:false,code:'SSH_AUTH_REJECTED'})
 })
 

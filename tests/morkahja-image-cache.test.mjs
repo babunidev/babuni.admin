@@ -9,7 +9,7 @@ import {createMorkahjaImageCache} from '../local-service/morkahjaImageCache.mjs'
 
 const profile={id:'00000000-0000-4000-8000-000000000001',
   projectId:'morkahja',kind:'postgres-ssh-moderation',target:'test.example.invalid'}
-const config={host:profile.target,sshPort:22,sshUser:'babuni',
+const config={host:profile.target,sshPort:22,sshUser:'admin-user',
   sshIdentityFile:'/tmp/mock-ssh-identity'}
 const bytes=Buffer.from('RIFF\0\0\0\0WEBPcache-payload')
 const name='nerevals_sanctuary.webp'
