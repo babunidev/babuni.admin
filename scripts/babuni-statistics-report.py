@@ -3,13 +3,14 @@
 
 Installed once by Babuni on the website server:
 
-    B64=$(base64 -w0 scripts/babuni-statistics-report.py)
-    ssh -t -i ~/.ssh/id_ed25519_babuni_server babuni@89.167.120.88 \
-      "echo $B64 | base64 -d > /tmp/babuni-statistics-report.py && sudo python3 /tmp/babuni-statistics-report.py --install"
+    node scripts/server-setup.mjs statistics-report
 
-`--install` copies this file to /usr/local/sbin/babuni-statistics-report, owned
-by root, and adds /etc/sudoers.d/babuni-admin-statistics so the website deploy
-login (`babunideploy`) may run exactly that command, with no arguments, as
+It runs there from a private temporary folder with `python3 -I`. Do not run it
+from a shared folder such as /tmp.
+
+`--install <login>` copies this file to /usr/local/sbin/babuni-statistics-report,
+owned by root, and adds /etc/sudoers.d/babuni-admin-statistics so that website
+deploy login may run exactly that command, with no arguments, as
 root without a password. The rule is checked with `visudo -cf` first. It then
 runs one report and prints a short summary. Running it twice changes nothing.
 
@@ -33,7 +34,7 @@ from zoneinfo import ZoneInfo
 VERSION = 1
 COMMAND = "/usr/local/sbin/babuni-statistics-report"
 SUDOERS = "/etc/sudoers.d/babuni-admin-statistics"
-DEPLOY_LOGIN = "babunideploy"
+LOGIN = re.compile(r"[a-z_][a-z0-9_-]{0,31}\Z")
 SERVICE = "babuni-statistics.service"
 DATABASES = ("/var/lib/babuni-statistics/counts.sqlite3",
              "/var/lib/private/babuni-statistics/counts.sqlite3")
@@ -147,7 +148,7 @@ def report(databases=DATABASES, nginx=NGINX_DIRS, site=SITE, service=service_sta
     return result
 
 
-def install():
+def install(login):
     import pwd
     import tempfile
 
@@ -184,16 +185,16 @@ def install():
     if os.geteuid() != 0:
         stop("run with sudo")
     try:
-        pwd.getpwnam(DEPLOY_LOGIN)
+        pwd.getpwnam(login)
     except KeyError:
-        stop("there is no %s login on this server" % DEPLOY_LOGIN)
+        stop("there is no %s login on this server" % login)
     with open(os.path.abspath(__file__)) as handle:
         source = handle.read()
     print("== Report command")
     put(COMMAND, source, 0o755)
-    print("== Sudo rule for", DEPLOY_LOGIN)
+    print("== Sudo rule for", login)
     # The empty "" argument list forbids passing any arguments to the command.
-    put(SUDOERS, '%s ALL=(root) NOPASSWD: %s ""\n' % (DEPLOY_LOGIN, COMMAND), 0o440)
+    put(SUDOERS, '%s ALL=(root) NOPASSWD: %s ""\n' % (login, COMMAND), 0o440)
     print("== Test report")
     test = subprocess.run([COMMAND], capture_output=True, text=True, cwd="/")
     try:
@@ -210,8 +211,8 @@ def install():
 
 
 if __name__ == "__main__":
-    if sys.argv[1:] == ["--install"]:
-        install()
+    if len(sys.argv) == 3 and sys.argv[1] == "--install" and LOGIN.match(sys.argv[2]):
+        install(sys.argv[2])
     elif len(sys.argv) == 1:
         print(json.dumps(report(), separators=(",", ":")))
     else:

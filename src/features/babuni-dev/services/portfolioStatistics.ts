@@ -48,7 +48,7 @@ export const loadDeployKey = () =>
   localConnectionApi<{ ok: boolean; alreadyLoaded?: boolean; error?: string }>('POST', '/portfolio/deploy-key-load', {})
 
 const MESSAGES: Record<string, string> = {
-  STATISTICS_NOT_SET_UP: 'The report command is not installed on the server yet. Run scripts/babuni-statistics-report.py --install there once (see the steps below).',
+  STATISTICS_NOT_SET_UP: 'The report command is not installed on the server yet. Install it once (see below).',
   STATISTICS_TIMEOUT: 'The server did not answer in time.',
   STATISTICS_SSH_UNAVAILABLE: 'SSH could not be started.',
   STATISTICS_REPORT_FAILED: 'The report command on the server failed.',

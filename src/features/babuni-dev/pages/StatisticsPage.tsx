@@ -296,10 +296,8 @@ export function StatisticsPage() {
         {data?.error === 'STATISTICS_NOT_SET_UP' && (
           <section className={panel + ' mt-5 max-w-4xl text-sm text-fog'}>
             <h2 className="text-base font-medium text-gold-bright">Install the report command (once)</h2>
-            <p className="mt-2">From this repository, in a terminal:</p>
-            <pre className="mt-2 overflow-x-auto rounded bg-black/30 p-3 text-xs text-parchment">{`B64=$(base64 -w0 scripts/babuni-statistics-report.py)
-ssh -t -i ~/.ssh/id_ed25519_babuni_server babuni@89.167.120.88 \\
-  "echo $B64 | base64 -d > /tmp/babuni-statistics-report.py && sudo python3 /tmp/babuni-statistics-report.py --install"`}</pre>
+            <p className="mt-2">From this repository, in a terminal. The server address and login come from your private settings; the server asks for your password:</p>
+            <pre className="mt-2 overflow-x-auto rounded bg-black/30 p-3 text-xs text-parchment">node scripts/server-setup.mjs statistics-report</pre>
             <p className="mt-2">It installs one read-only command and lets the website deploy login run only that command, with no arguments.</p>
           </section>
         )}

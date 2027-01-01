@@ -54,6 +54,8 @@ function portfolioCheckLabel(code: string) {
     SSH_HOST_NOT_PINNED: 'Server host key needs approval',
     SSH_TRUST_STORE_MISSING: 'Approved SSH host key unavailable',
     SSH_HOST_KEY_INVALID: 'Approved SSH host key is invalid',
+    PORTFOLIO_DEPLOY_CONFIG_MISSING: 'Private website deployment settings missing (website-deploy.json)',
+    PORTFOLIO_DEPLOY_CONFIG_INVALID: 'Private website deployment settings not valid or not private',
     PORTFOLIO_DEPLOY_KEY_UNAVAILABLE: 'Website deployment key unavailable',
     PORTFOLIO_STAGING_UNWRITABLE: 'Website releases folder is not writable',
     PORTFOLIO_ROOT_UNREADABLE: 'Published website files are not readable',
@@ -267,7 +269,7 @@ export function ConnectionsPage() {
         <div><dt className="text-fog">GitHub</dt><dd className="text-parchment">{portfolio?.repository || 'babunidev/babuni.dev'}</dd></div>
         <div><dt className="text-fog">Deployed website</dt><dd className="text-parchment">/var/www/babuni.dev/current</dd></div>
       </dl>
-      <p className="text-xs text-fog">Website SSH authenticates as babunideploy with its existing private key and the pinned VPS host key. Unlock that key through your desktop SSH agent when needed. The game database password is separate; GitHub uses the existing GitHub CLI login. No secrets are entered here.</p>
+      <p className="text-xs text-fog">Website SSH authenticates with the deployment login and key from your private settings and the pinned VPS host key. Unlock that key through your desktop SSH agent when needed. The game database password is separate; GitHub uses the existing GitHub CLI login. No secrets are entered here.</p>
       <div className="flex flex-wrap items-center gap-3">
         <button className={button} type="button" disabled={busy || !portfolio?.configured}
           onClick={()=>{void verifyPortfolio()}}>Verify Babuni Dev connection</button>

@@ -1,8 +1,7 @@
 #!/usr/bin/env python3
 """Read-only check of the live Morkahja server, run by the operator over SSH.
 
-    ssh -i ~/.ssh/id_ed25519_babuni_server babuni@89.167.120.88 'python3 -' \
-        < scripts/morkahja-live-check.py
+    node scripts/server-setup.mjs live-check
 
 It changes nothing. It prints which backend and frontend are deployed, whether
 the game answers the admin content routes Babuni Admin saves through, where

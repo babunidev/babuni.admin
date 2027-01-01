@@ -1,8 +1,11 @@
 #!/usr/bin/env python3
 """One-time server setup for Babuni Admin's "Restore skill charges" buttons. Run by Babuni with sudo.
 
-Upload this file and morkahja-restore-skills.py into the same folder on the
-server, then run `sudo python3 morkahja-restore-skills-setup.py` there.
+    node scripts/server-setup.mjs restore-skills
+
+It uploads morkahja-restore-skills.py next to this file and runs there from a
+private temporary folder with `python3 -I`. Do not run it from a shared folder
+such as /tmp.
 
 1. Installs morkahja-restore-skills.py as /usr/local/sbin/morkahja-restore-skills,
    owned by root. It accepts only `all` or `<playerId> <avatarId>` and calls the

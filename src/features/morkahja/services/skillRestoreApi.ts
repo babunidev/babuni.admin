@@ -28,7 +28,7 @@ export function restoreAllSkills(target: RestoreTarget) {
 }
 
 const messages: Record<string, string> = {
-  RESTORE_NOT_SET_UP: 'The server is not set up for this yet (scripts/morkahja-restore-skills-setup.py).',
+  RESTORE_NOT_SET_UP: 'The server is not set up for this yet (node scripts/server-setup.mjs restore-skills).',
   GAME_ENDPOINT_MISSING: 'This game build has no skill restore yet. It arrives with the permanent skills release.',
   GAME_ADMIN_KEY_MISSING: 'The running game has no ADMIN_API_KEY. Locally: restart the backend from the Overview.',
   GAME_ADMIN_NOT_CONFIGURED: 'The game has no ADMIN_API_KEY configured.',

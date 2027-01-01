@@ -1,9 +1,10 @@
 #!/usr/bin/env python3
 """One-time server setup for Babuni Admin image uploads. Run by Babuni with sudo.
 
-    B64=$(base64 -w0 scripts/morkahja-image-uploads-setup.py)
-    ssh -t -i ~/.ssh/id_ed25519_babuni_server babuni@89.167.120.88 \
-      "echo $B64 | base64 -d > /tmp/morkahja-image-uploads-setup.py && sudo python3 /tmp/morkahja-image-uploads-setup.py"
+    node scripts/server-setup.mjs image-uploads
+
+It runs there from a private temporary folder with `python3 -I`. Do not run it from
+a shared folder such as /tmp.
 
 1. Creates /var/www/morkahja-subpath/uploads/Morkahja/<five image folders>,
    owned by the login that ran sudo, readable by Nginx.

@@ -111,7 +111,7 @@ export function SettingsPage() {
               Keep that terminal open while <code className="text-gold-bright">npm run dev</code> runs.
             </p>
             <pre className="mt-3 overflow-x-auto rounded border border-gold/15 bg-void/60 p-3 text-xs text-gold-bright">
-              ssh -L 5433:127.0.0.1:5432 morkahja@89.167.120.88
+              {'ssh -L 5433:127.0.0.1:5432 <login>@<server>'}
             </pre>
           </section>
         )}

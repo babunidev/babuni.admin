@@ -36,7 +36,7 @@ export async function downloadDatabaseBackup(): Promise<{ fileName: string; size
 }
 
 const messages: Record<string, string> = {
-  BACKUP_NOT_SET_UP: 'The server is not set up for backups yet. Run scripts/morkahja-db-backup-setup.py once with sudo.',
+  BACKUP_NOT_SET_UP: 'The server is not set up for backups yet. Run node scripts/server-setup.mjs db-backup once.',
   BACKUP_BUSY: 'A backup is already running.',
   BACKUP_TIMEOUT: 'The server took longer than 10 minutes. Nothing was downloaded.',
   BACKUP_TOO_LARGE: 'The backup is larger than 512 MB, the limit for this button.',

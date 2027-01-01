@@ -12,7 +12,7 @@ import {
 import { readBuildSettings, writeBuildSettings, siteBuildEnv } from '../local-service/portfolioBuildSettings.mjs'
 
 const SCRIPT = resolve('scripts/babuni-statistics-report.py')
-const config = { host: 'example.test', sshUser: 'babunideploy', sshPort: 22, sshIdentityFile: '/home/x/.ssh/id' }
+const config = { host: 'example.test', sshUser: 'deploy-user', sshPort: 22, sshIdentityFile: '/home/x/.ssh/id' }
 
 function fakeSsh({ stdout = [], stderr = '', code = 0 }) {
   const calls = []
@@ -96,10 +96,12 @@ test('server report: a missing database is reported and never created', () => {
   assert.equal(runReport({ databases: [db], nginx: [join(root, 'sites-enabled'), join(root, 'snippets')], site: root }).endpoint, false)
 })
 
-test('server report refuses any argument other than --install', () => {
-  const out = spawnSync('python3', ['-I', SCRIPT, '--days', '30'], { encoding: 'utf8' })
-  assert.equal(out.status, 2)
-  assert.equal(out.stdout, '')
+test('server report refuses any argument other than --install with one login', () => {
+  for (const args of [['--days', '30'], ['--install'], ['--install', 'bad login'], ['--install', 'a', 'b']]) {
+    const out = spawnSync('python3', ['-I', SCRIPT, ...args], { encoding: 'utf8' })
+    assert.equal(out.status, 2)
+    assert.equal(out.stdout, '')
+  }
   const source = readFileSync(SCRIPT, 'utf8')
   assert.match(source, /NOPASSWD: %s ""/) // the sudo rule forbids arguments
 })

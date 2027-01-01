@@ -150,6 +150,8 @@ const MESSAGES: Record<string, string> = {
   REMOVE_PARTIAL: 'Some old releases could not be removed. The live site is unaffected; check again.',
   LIVE_RELEASE_UNKNOWN: 'The live release on the server could not be identified, so nothing was removed.',
   ADMIN_CONNECTION_MISSING: 'The server connection is not set up on the Connection page.',
+  PORTFOLIO_DEPLOY_CONFIG_MISSING: 'The private website deployment settings are missing: ~/.config/babuni-admin/website-deploy.json (see config/website-deploy.example.json).',
+  PORTFOLIO_DEPLOY_CONFIG_INVALID: 'The private website deployment settings (website-deploy.json) are not valid, or other users can read the file.',
   PORTFOLIO_DEPLOY_KEY_UNAVAILABLE: 'The website deployment key is missing or has unsafe permissions.',
   RELEASES_SSH_TIMEOUT: 'The server did not answer in time.',
   RELEASES_SSH_UNAVAILABLE: 'SSH could not be started.',

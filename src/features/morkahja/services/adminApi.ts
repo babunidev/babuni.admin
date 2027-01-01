@@ -172,7 +172,7 @@ export function formatPlayersLoadError(error: unknown): {
       title: 'Cannot reach PostgreSQL on port 5433',
       message:
         'The admin tool is configured for a local SSH tunnel, but nothing is listening on 127.0.0.1:5433.',
-      hint: 'ssh -L 5433:127.0.0.1:5432 morkahja@89.167.120.88',
+      hint: 'Open your SSH tunnel: ssh -L 5433:127.0.0.1:5432 <login>@<server>',
     }
   }
 
