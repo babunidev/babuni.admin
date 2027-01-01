@@ -15,6 +15,7 @@ import {
   type ServiceStep,
 } from '../../../shared/services/localConnectionClient'
 
+import { noteActionLog } from '../../../app/actionLogNotice'
 import { MODERATION_PROFILE_KEY, getModerationProfileId } from './adminApi'
 
 /**
@@ -150,6 +151,7 @@ async function localPostJson<T>(path: string, body: unknown): Promise<T> {
     throw new Error(text || `Save failed (${response.status})`)
   }
   const result = (await response.json()) as T & { ok?: boolean; error?: string; message?: string }
+  noteActionLog(result)
   if (result && typeof result === 'object' && result.ok === false) {
     throw new Error(result.message || result.error || 'Content save failed')
   }

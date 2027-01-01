@@ -9,6 +9,7 @@ import {
 import { join, resolve, relative, sep, isAbsolute } from 'node:path'
 import type { IncomingMessage, ServerResponse } from 'node:http'
 import type { Plugin } from 'vite'
+import { recordAction } from '../local-service/actionLog.mjs'
 import { readLimitedBody, rejectNonLocalRequest } from './localRequestGuard.ts'
 import { resolveEncounterImageBase } from './encounterImageNaming.ts'
 import { writeFileWithBackup } from './atomicGameWrites.ts'
@@ -127,6 +128,13 @@ function writeJsonFile(gameDir: string, kind: ContentKind, data: unknown): void 
   writeFileWithBackup(filePath, `${JSON.stringify(data, null, 2)}\n`)
 }
 
+/** Runs one local file write and records it; a log failure is reported next to the result. */
+async function recorded(action: string, target: string, write: () => void): Promise<{ actionLog?: string }> {
+  try { write() }
+  catch (error) { await recordAction(action, target, { ok: false, code: 'LOCAL_WRITE_FAILED' }); throw error }
+  return await recordAction(action, target, { ok: true }, { local: true }) ? {} : { actionLog: 'failed' }
+}
+
 function localContentApi(
   dataDir: string,
   imageDir: string,
@@ -180,8 +188,8 @@ function localContentApi(
             }
             const file = readJsonFile<Record<string, unknown>>(dataDir, kind)
             file[key] = data
-            writeJsonFile(dataDir, kind, file)
-            sendJson(res, 201, { ok: true, key })
+            const logged = await recorded('content-write', `${kind}/${key}`, () => writeJsonFile(dataDir, kind, file))
+            sendJson(res, 201, { ok: true, key, ...logged })
             return
           }
 
@@ -197,8 +205,8 @@ function localContentApi(
               kind,
             )
             file.expansions[key] = data
-            writeJsonFile(dataDir, kind, file)
-            sendJson(res, 201, { ok: true, key })
+            const logged = await recorded('content-write', `${kind}/${key}`, () => writeJsonFile(dataDir, kind, file))
+            sendJson(res, 201, { ok: true, key, ...logged })
             return
           }
 
@@ -214,8 +222,8 @@ function localContentApi(
             )
             const nextFrames = [...file.Frames]
             nextFrames[data.frameID] = body
-            writeJsonFile(dataDir, kind, { Frames: nextFrames })
-            sendJson(res, 201, { ok: true, frameID: data.frameID })
+            const logged = await recorded('content-write', `${kind}/${data.frameID}`, () => writeJsonFile(dataDir, kind, { Frames: nextFrames }))
+            sendJson(res, 201, { ok: true, frameID: data.frameID, ...logged })
             return
           }
 
@@ -231,8 +239,8 @@ function localContentApi(
             )
             const nextAvatars = [...file.Avatar]
             nextAvatars[data.avatarID] = body
-            writeJsonFile(dataDir, kind, { Avatar: nextAvatars })
-            sendJson(res, 201, { ok: true, avatarID: data.avatarID })
+            const logged = await recorded('content-write', `${kind}/${data.avatarID}`, () => writeJsonFile(dataDir, kind, { Avatar: nextAvatars }))
+            sendJson(res, 201, { ok: true, avatarID: data.avatarID, ...logged })
             return
           }
         }
@@ -271,11 +279,13 @@ function localContentApi(
           }
 
           const baseFile = `${imageName}.webp`
-          writeFileWithBackup(join(dir, baseFile), imageBytes)
+          const logged = await recorded('content-image-upload', `encounter/${baseFile}`,
+            () => writeFileWithBackup(join(dir, baseFile), imageBytes))
           sendJson(res, 201, {
             ok: true,
             path: `encounterimages/${baseFile}`,
             imageName,
+            ...logged,
           })
           return
         }
@@ -294,8 +304,9 @@ function localContentApi(
           const base = fileName.endsWith('.webp') ? fileName : `${fileName}.webp`
           const dir = join(imageDir, 'solutionimages')
           mkdirSync(dir, { recursive: true })
-          writeFileWithBackup(join(dir, base), imageBytes)
-          sendJson(res, 201, { ok: true, path: `solutionimages/${base}` })
+          const logged = await recorded('content-image-upload', `solution/${base}`,
+            () => writeFileWithBackup(join(dir, base), imageBytes))
+          sendJson(res, 201, { ok: true, path: `solutionimages/${base}`, ...logged })
           return
         }
 

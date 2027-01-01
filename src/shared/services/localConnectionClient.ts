@@ -1,4 +1,5 @@
 import { reportLocalService } from '../../app/localServicePresence'
+import { noteActionLog } from '../../app/actionLogNotice'
 
 // Under `npm run dev` the page receives its session token. In the desktop
 // program Electron adds it to each request and the page only learns `managed`.
@@ -46,6 +47,7 @@ async function request(method:string,path:string,data:unknown,accept?:string):Pr
 type ServiceAnswer={error?:string;status?:{code?:string}}
 
 function settle<T>(status:number,value:ServiceAnswer):T {
+  noteActionLog(value)
   if (status<200 || status>=300) {
     if (status>=500) reportLocalService(false)
     else reportLocalService(true)
@@ -118,6 +120,7 @@ export async function localConnectionDownload(path:string):Promise<{blob:Blob;fi
     settle<never>(result.ok?500:result.status,value)
   }
   reportLocalService(true)
+  noteActionLog({actionLog:result.headers.get('X-Action-Log')})
   const name=/filename="([A-Za-z0-9._-]{1,120})"/.exec(result.headers.get('Content-Disposition')||'')?.[1]
   return {blob:await result.blob(),fileName:name||'download.bin',headers:result.headers}
 }

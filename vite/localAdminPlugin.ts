@@ -1,5 +1,6 @@
 import type { ServerResponse } from 'node:http'
 import type { Plugin } from 'vite'
+import { recordAction } from '../local-service/actionLog.mjs'
 import { readLimitedBody, rejectNonLocalRequest } from './localRequestGuard.ts'
 
 import {
@@ -41,6 +42,17 @@ const postgresOperations: AdminOperations = {
   timeout: timeoutPlayerInPostgres,
   ban: banPlayerInPostgres,
   unban: unbanPlayerInPostgres,
+}
+
+type Outcome = { ok: boolean; message: string; code?: string }
+/** Runs one moderation write and records it; a log failure is reported next to the result. */
+async function recorded(action: string, playerId: string, run: (playerId: string) => Promise<Outcome>) {
+  let result: Outcome
+  try { result = await run(playerId) }
+  catch (error) { await recordAction(action, playerId, { ok: false }); throw error }
+  const written = await recordAction(action, playerId,
+    result.ok ? { ok: true } : { ok: false, code: result.code ?? 'PLAYER_NOT_FOUND' })
+  return { result, logged: written ? {} : { actionLog: 'failed' } }
 }
 
 export function morkahjaLocalAdminPlugin(
@@ -128,20 +140,23 @@ export function morkahjaLocalAdminPlugin(
                 durationMinutes?: number
                 reason?: string
               }
-              if (!body.playerId || !body.durationMinutes) {
+              const { durationMinutes } = body
+              if (!body.playerId || !durationMinutes) {
                 sendJson(res, 400, { error: 'INVALID_BODY' })
                 return
               }
-              const result = await operations.timeout(
+              const { result, logged } = await recorded('moderation-timeout', body.playerId, playerId => operations.timeout(
                 connectionString,
-                body.playerId,
-                body.durationMinutes,
+                playerId,
+                durationMinutes,
                 body.reason,
-              )
-              sendJson(res, result.ok ? 200 : 404, {
+              ))
+              sendJson(res, result.ok ? 200 : result.code ? 409 : 404, {
+                ...logged,
                 ok: result.ok,
                 playerId: body.playerId,
                 message: result.message,
+                ...(result.code ? { code: result.code } : {}),
               })
               return
             }
@@ -155,15 +170,17 @@ export function morkahjaLocalAdminPlugin(
                 sendJson(res, 400, { error: 'INVALID_BODY' })
                 return
               }
-              const result = await operations.ban(
+              const { result, logged } = await recorded('moderation-ban', body.playerId, playerId => operations.ban(
                 connectionString,
-                body.playerId,
+                playerId,
                 body.reason,
-              )
-              sendJson(res, result.ok ? 200 : 404, {
+              ))
+              sendJson(res, result.ok ? 200 : result.code ? 409 : 404, {
+                ...logged,
                 ok: result.ok,
                 playerId: body.playerId,
                 message: result.message,
+                ...(result.code ? { code: result.code } : {}),
               })
               return
             }
@@ -174,14 +191,16 @@ export function morkahjaLocalAdminPlugin(
                 sendJson(res, 400, { error: 'INVALID_BODY' })
                 return
               }
-              const result = await operations.unban(
+              const { result, logged } = await recorded('moderation-unban', body.playerId, playerId => operations.unban(
                 connectionString,
-                body.playerId,
-              )
-              sendJson(res, result.ok ? 200 : 404, {
+                playerId,
+              ))
+              sendJson(res, result.ok ? 200 : result.code ? 409 : 404, {
+                ...logged,
                 ok: result.ok,
                 playerId: body.playerId,
                 message: result.message,
+                ...(result.code ? { code: result.code } : {}),
               })
               return
             }

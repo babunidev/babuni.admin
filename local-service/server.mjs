@@ -27,6 +27,7 @@ import { performMorkahjaContent, isContentActive, stopAllContentSsh } from './mo
 import { commitMorkahjaContent, commitMorkahjaImage } from './morkahjaContentGit.mjs'
 import { writeMorkahjaImage } from './morkahjaImageWrite.mjs'
 import { backupMorkahjaDatabase, readBackupStatus } from './morkahjaDbBackup.mjs'
+import { recordAction } from './actionLog.mjs'
 import { restoreSkillCharges } from './morkahjaSkillRestore.mjs'
 import { morkahjaImageCache } from './morkahjaImageCache.mjs'
 import { devStackStatus, restartDevStack } from './morkahjaDevStack.mjs'
@@ -48,7 +49,14 @@ let portfolioCheckActive = false
 function send(res, code, data) {
   res.writeHead(code, {'Content-Type':'application/json; charset=utf-8',
     'Cache-Control':'no-store', 'X-Content-Type-Options':'nosniff'})
-  res.end(JSON.stringify(data))
+  res.end(JSON.stringify(withActionLog(res,data)))
+}
+/** An answer whose action could not be written to the action log says so, next
+ * to the action's own unchanged result. */
+const withActionLog = (res,data) => res.actionLogFailed ? {...data,actionLog:'failed'} : data
+/** Logs one finished action; a failure is marked on the answer, never thrown. */
+async function record(res,action,target,result,extra) {
+  if (!await recordAction(action,target,result,extra)) res.actionLogFailed = true
 }
 /**
  * A save that reports its steps as they finish, when the UI asks for
@@ -71,10 +79,12 @@ function progressReply(req, res) {
     },
     send(code, data) {
       if (!res.headersSent) return send(res, code, data)
-      res.end(JSON.stringify({event:'done', status:code, body:data}) + '\n')
+      res.end(JSON.stringify({event:'done', status:code, body:withActionLog(res,data)}) + '\n')
     },
   }
 }
+/** The GitHub half of a content save, as log facts. */
+const gitFacts = git => ({git:git?.ok===true,pushed:git?.pushed===true,commit:git?.commit,gitCode:git?.code})
 function validKey(supplied) {
   if (typeof supplied !== 'string') return false
   const a = Buffer.from(supplied)
@@ -152,12 +162,16 @@ const server=createServer(async(req,res)=>{
     }
     if (req.method==='POST' && (path==='/portfolio/document-check' || path==='/portfolio/document-publish')) {
       const input=await body(req)
+      const publishing=path==='/portfolio/document-publish'
       try {
-        const result=await runPortfolioDocument(input?.path,path==='/portfolio/document-publish')
+        const result=await runPortfolioDocument(input?.path,publishing)
+        if(publishing)await record(res,'website-publish-document',input?.path,result,
+          {published:result.published,release:result.newRelease})
         return send(res,result.ok?200:502,result)
       } catch(error) {
         const known=['DOCUMENT_PATH_DENIED','PUBLISH_BUSY','CHECKOUT_UNAVAILABLE']
         const code=known.includes(error.message)?error.message:'PUBLISH_FAILED'
+        if(publishing)await record(res,'website-publish-document',input?.path,{ok:false,code})
         return send(res,code==='DOCUMENT_PATH_DENIED'?400:409,{error:code})
       }
     }
@@ -189,14 +203,16 @@ const server=createServer(async(req,res)=>{
     // the checked releases. Live, rollback and newest releases are never removed.
     if (req.method==='POST' && (path==='/portfolio/releases-check' || path==='/portfolio/releases-cleanup')) {
       await body(req)
+      const removing=path==='/portfolio/releases-cleanup'
       const admins=registry.list().filter(p=>p.projectId==='morkahja' && p.kind==='postgres-ssh-moderation')
       if(admins.length!==1)return send(res,409,{error:'ADMIN_CONNECTION_MISSING'})
       try {
-        const result=path==='/portfolio/releases-check'
-          ? await planReleaseCleanup(admins[0]) : await applyReleaseCleanup(admins[0])
+        const result=removing ? await applyReleaseCleanup(admins[0]) : await planReleaseCleanup(admins[0])
+        if(removing)await record(res,'website-releases-cleanup','babuni.dev',result,{removed:result.removed?.length})
         return send(res,result.ok?200:502,result)
       } catch(error) {
         const code=['PUBLISH_BUSY','CHECK_REQUIRED','NOTHING_TO_REMOVE'].includes(error.message)?error.message:'PORTFOLIO_OPERATION_FAILED'
+        if(removing)await record(res,'website-releases-cleanup','babuni.dev',{ok:false,code})
         return send(res,409,{error:code})
       }
     }
@@ -272,15 +288,26 @@ const server=createServer(async(req,res)=>{
       '/portfolio/site-check':()=>runSitePublish(false),
       '/portfolio/site-publish':()=>runSitePublish(true),
     }
+    // Of these, the ones that write, push or publish are recorded.
+    const siteActions={
+      '/portfolio/publish-all':'website-publish-all','/portfolio/pull-write':'website-pull-documents',
+      '/portfolio/snapshot-push':'website-push-documents','/portfolio/site-publish':'website-publish',
+    }
     if (req.method==='POST' && Object.hasOwn(siteRoutes,path)) {
       const input=await body(req)
+      const action=siteActions[path]
+      const target=path==='/portfolio/pull-write'?input?.target:'babuni.dev'
       try {
         const result=await siteRoutes[path](input)
+        const site=result.steps?.site ?? result
+        if(action)await record(res,action,target,result,{published:site.published,release:site.newRelease,
+          commit:site.commit,step:result.ok?undefined:result.step})
         return send(res,result.ok?200:502,result)
       } catch(error) {
         const known=['SOURCE_DENIED','PUBLISH_BUSY','CHECKOUT_UNAVAILABLE','CHECK_REQUIRED','REMOVALS_NOT_ACCEPTED',
           'FETCH_FAILED','SNAPSHOT_DIRTY','NOT_ON_MAIN','BEHIND_ORIGIN','UNPUSHED_OTHER_COMMITS','NOTHING_TO_COMMIT','COMMIT_FAILED','ORIGIN_MOVED']
         const code=known.includes(error.message)?error.message:'PORTFOLIO_OPERATION_FAILED'
+        if(action)await record(res,action,target,{ok:false,code})
         return send(res,code==='SOURCE_DENIED'?400:409,{error:code})
       }
     }
@@ -397,8 +424,10 @@ const server=createServer(async(req,res)=>{
       catch {return send(res,400,{error:'INVALID_MODERATION_BODY'})}
       const op=action.slice('moderation-'.length)
       const result=await performMorkahjaModeration(profile,op,payload)
+      if(['timeout','ban','unban'].includes(op))await record(res,'moderation-'+op,payload?.playerId,result,
+        op==='timeout'?{durationMinutes:payload?.durationMinutes}:{})
       if(!result.ok) {
-        const status=result.code==='REMOTE_MODERATION_BUSY'?409:
+        const status=['REMOTE_MODERATION_BUSY','PLAYER_PERMANENTLY_BANNED'].includes(result.code)?409:
           result.code==='INVALID_MODERATION_BODY'?400:
           ['REMOTE_MODERATION_DISABLED','REMOTE_MODERATION_WRITE_DISABLED','REMOTE_SCOPE_DENIED'].includes(result.code)?403:422
         return send(res,status,{error:result.code})
@@ -418,7 +447,9 @@ const server=createServer(async(req,res)=>{
       const request={...payload,action:action==='content-read'?'read':'write'}
       const reply=progressReply(req,res)
       const report=await performMorkahjaContent(profile,request)
+      const contentTarget=String(request.kind)+'/'+String(request.key)
       if(!report.ok) {
+        if(request.action==='write')await record(res,'content-write',contentTarget,report)
         const status=report.code==='REMOTE_CONTENT_BUSY'?409:
           ['REMOTE_CONTENT_DISABLED','REMOTE_SCOPE_DENIED'].includes(report.code)?403:
           ['CONTENT_INVALID_REQUEST','CONTENT_TOO_LARGE'].includes(report.code)?400:
@@ -432,6 +463,7 @@ const server=createServer(async(req,res)=>{
         },{onCommitted:git=>reply.step({step:'local',git})})
         // The live game already has the edit; report the GitHub step on its own.
         report.git=gitResult
+        await record(res,'content-write',contentTarget,report,gitFacts(gitResult))
       }
       states.set(id,{
         state:'disconnected',code:'REMOTE_CONTENT_COMPLETED',
@@ -447,6 +479,7 @@ const server=createServer(async(req,res)=>{
       catch {return send(res,413,{error:'IMAGE_TOO_LARGE'})}
       const reply=progressReply(req,res)
       const report=await writeMorkahjaImage(profile,payload)
+      if(!report.ok) await record(res,'content-image-upload',String(payload?.kind)+'/'+String(payload?.name),report)
       if(!report.ok) return send(res,
         report.code==='IMAGE_WRITE_BUSY'?409:
         ['REMOTE_MODERATION_DISABLED','REMOTE_CONTENT_DISABLED','REMOTE_SCOPE_DENIED'].includes(report.code)?403:
@@ -455,6 +488,8 @@ const server=createServer(async(req,res)=>{
       await morkahjaImageCache.store(profile,report.kind,report.name,report.bytes).catch(()=>{})
       const git=await commitMorkahjaImage({kind:report.kind,name:report.name,bytes:report.bytes},
         {onCommitted:result=>reply.step({step:'local',git:result})})
+      await record(res,'content-image-upload',report.kind+'/'+report.name,report,
+        {replaced:report.replaced===true,...gitFacts(git)})
       const {bytes:_bytes,...result}=report
       return reply.send(200,{...result,git,checkedAt:new Date().toISOString()})
     }
@@ -465,6 +500,7 @@ const server=createServer(async(req,res)=>{
       try {payload=await body(req,1024)}
       catch {return send(res,400,{error:'RESTORE_INVALID_REQUEST'})}
       const result=await restoreSkillCharges(profile,payload)
+      if(result.actionLog==='failed')res.actionLogFailed=true
       if(!result.ok)return send(res,
         result.code==='RESTORE_BUSY'?409:result.code==='RESTORE_INVALID_REQUEST'?400:
         result.code==='AVATAR_NOT_FOUND'?404:
@@ -476,6 +512,7 @@ const server=createServer(async(req,res)=>{
     if (req.method==='POST' && action==='database-backup') {
       if(!hasCapability(profile,'ssh:backup'))return send(res,403,{error:'CAPABILITY_DENIED'})
       const report=await backupMorkahjaDatabase(profile)
+      await record(res,'database-backup','morkahja',report,{size:report.bytes?.length})
       if(!report.ok)return send(res,
         report.code==='BACKUP_BUSY'?409:
         ['REMOTE_MODERATION_DISABLED','REMOTE_SCOPE_DENIED'].includes(report.code)?403:422,
@@ -484,6 +521,7 @@ const server=createServer(async(req,res)=>{
         'Content-Disposition':'attachment; filename="'+report.fileName+'"',
         'Content-Length':String(report.bytes.length),
         'X-Backup-Sha256':report.sha256,'X-Backup-At':report.lastBackupAt,
+        ...(res.actionLogFailed?{'X-Action-Log':'failed'}:{}),
         'Cache-Control':'no-store','X-Content-Type-Options':'nosniff'})
       return res.end(report.bytes)
     }
@@ -540,7 +578,7 @@ const server=createServer(async(req,res)=>{
       ['INVALID_JSON','INVALID_PROFILE','UNKNOWN_FIELDS'].includes(message)?400:500
     const body={error:status===500?'LOCAL_SERVICE_FAILURE':message}
     // A progress stream already started: finish it with the failure instead.
-    if(res.headersSent) return res.end(JSON.stringify({event:'done',status,body})+'\n')
+    if(res.headersSent) return res.end(JSON.stringify({event:'done',status,body:withActionLog(res,body)})+'\n')
     return send(res,status,body)
   }
 })

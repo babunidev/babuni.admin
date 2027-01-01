@@ -31,7 +31,7 @@ test('independent local service requires session key and tests local folder with
   const key=randomBytes(32).toString('hex')
   const sshTrust=join(dir,'ssh_known_hosts')
   const child=spawn(process.execPath,['--experimental-strip-types','local-service/server.mjs'],{
-    env:{...process.env,BABUNI_LOCAL_SERVICE_PORT:String(port),BABUNI_LOCAL_SERVICE_TOKEN:key,
+    env:{...process.env,BABUNI_ADMIN_ACTION_LOG:join(dir,'actions.jsonl'),BABUNI_LOCAL_SERVICE_PORT:String(port),BABUNI_LOCAL_SERVICE_TOKEN:key,
       BABUNI_TEST_PROFILE_FILE:join(dir,'profiles.json'),BABUNI_UI_PORT:'5180',
       BABUNI_SSH_KNOWN_HOSTS:sshTrust},stdio:['ignore','pipe','pipe']
   })

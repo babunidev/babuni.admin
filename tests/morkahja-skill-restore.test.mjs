@@ -7,9 +7,10 @@ import {tmpdir} from 'node:os'
 import {join} from 'node:path'
 import {setTimeout as sleep} from 'node:timers/promises'
 import {
-  REMOTE_RESTORE_COMMAND,buildRestoreSshArgs,interpretGameAnswer,localGameKey,logAction,
+  REMOTE_RESTORE_COMMAND,buildRestoreSshArgs,interpretGameAnswer,localGameKey,
   restoreSkillCharges,runRestoreSsh,skillRestoreRequest,
 } from '../local-service/morkahjaSkillRestore.mjs'
+import {logAction} from '../local-service/actionLog.mjs'
 
 const config={host:'example.test',sshUser:'babuni',sshPort:22,sshIdentityFile:'/home/x/.ssh/id'}
 const one={target:'live',scope:'avatar',playerId:'p_1',avatarId:'a-2'}
@@ -94,6 +95,13 @@ test('every restore is written to the action log without the skills list',async(
   assert.equal(entries[0].target,'local')
   assert.equal(entries[0].avatar,'p_1/a-2')
   assert.equal(entries[0].skills,undefined)
+  assert.equal(result.actionLog,undefined)
+  const unlogged=await restoreSkillCharges({},{target:'local',playerId:'p_1',avatarId:'a-2'},{
+    runLocal:async()=>({ok:true,status:200,body:{restored:true,level:2,skills:[]}}),
+    log:async()=>{throw new Error('disk full')},
+  })
+  assert.equal(unlogged.ok,true)
+  assert.equal(unlogged.actionLog,'failed')
   const denied=await restoreSkillCharges({},{target:'live'},{
     readConfig:async()=>({ok:false,code:'REMOTE_MODERATION_DISABLED'}),
     runLive:async()=>{throw new Error('must not run')},log:async()=>{}})

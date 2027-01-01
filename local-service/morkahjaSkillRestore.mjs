@@ -1,7 +1,7 @@
 import {spawn} from 'node:child_process'
-import {appendFile,mkdir,readFile} from 'node:fs/promises'
-import {homedir,userInfo} from 'node:os'
-import {join} from 'node:path'
+import {readFile} from 'node:fs/promises'
+import {userInfo} from 'node:os'
+import {logAction} from './actionLog.mjs'
 import {readMorkahjaContentConfig} from './morkahjaContentConfig.mjs'
 import {buildContentSshArgs} from './morkahjaContentRunner.mjs'
 import {classifySshExitDiagnostic} from './sshTunnel.mjs'
@@ -126,18 +126,6 @@ export async function runRestoreLocal(request,deps={}) {
   }catch{return {ok:false,code:'GAME_UNREACHABLE'}}
 }
 
-export function actionLogPath(env=process.env) {
-  return env.BABUNI_ADMIN_ACTION_LOG ||
-    join(env.XDG_STATE_HOME||join(homedir(),'.local','state'),'babuni-admin','morkahja-actions.jsonl')
-}
-
-/** One JSON line per action: who, when, which avatar (or all), and the outcome. */
-export async function logAction(entry,env=process.env) {
-  const path=actionLogPath(env)
-  await mkdir(join(path,'..'),{recursive:true,mode:0o700})
-  await appendFile(path,JSON.stringify(entry)+'\n',{mode:0o600})
-}
-
 export async function restoreSkillCharges(profile,value,deps={}) {
   let request
   try{request=skillRestoreRequest(value)}catch(error){return {ok:false,code:error.message}}
@@ -153,10 +141,13 @@ export async function restoreSkillCharges(profile,value,deps={}) {
     const result=answer.ok?interpretGameAnswer(request,answer.status,answer.body):answer
     const at=new Date().toISOString()
     const {skills:_skills,...outcome}=result
-    await (deps.log||logAction)({at,operator:userInfo().username,action:'restore-skill-charges',
+    const logged=await Promise.resolve((deps.log||logAction)({at,operator:userInfo().username,action:'restore-skill-charges',
       target:request.target,avatar:request.scope==='all'?'all':request.playerId+'/'+request.avatarId,
-      ...outcome}).catch(()=>{})
-    return {...result,target:request.target,scope:request.scope,checkedAt:at}
+      ...outcome})).then(()=>true,error=>{
+      console.error('Action log could not be written for restore-skill-charges:',error?.code||error?.message||'UNKNOWN')
+      return false
+    })
+    return {...result,...(logged?{}:{actionLog:'failed'}),target:request.target,scope:request.scope,checkedAt:at}
   }catch{return {ok:false,code:'RESTORE_FAILED'}}
   finally{active=false}
 }

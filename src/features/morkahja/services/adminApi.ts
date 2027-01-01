@@ -13,6 +13,7 @@ import type { PlayerDetail } from '../types/playerDetail'
 import { getMockPlayerDetail } from './mockPlayerDetail'
 import { apiGet, apiPost } from '../../../services/http'
 import { localConnectionApi } from '../../../shared/services/localConnectionClient'
+import { noteActionLog } from '../../../app/actionLogNotice'
 import {
   getMockActivityFeed,
   getMockDashboardStats,
@@ -33,11 +34,16 @@ export function getModerationProfileId(): string | null {
   } catch { return null }
 }
 
+const PERMANENT_BAN = 'This player is permanently banned. Remove the ban first, then set a timeout.'
+
 async function authorizedModeration<T>(operation: string, data: unknown = {}): Promise<T> {
   const id = getModerationProfileId()
   if (!id) throw new Error('MODERATION_PROFILE_REQUIRED')
   const result = await localConnectionApi<{ok:true;data:T}>(
-    'POST', '/' + id + '/moderation-' + operation, data)
+    'POST', '/' + id + '/moderation-' + operation, data).catch((error: unknown) => {
+    if (error instanceof Error && error.message === 'PLAYER_PERMANENTLY_BANNED') throw new Error(PERMANENT_BAN)
+    throw error
+  })
   return result.data
 }
 
@@ -58,9 +64,18 @@ async function localPost<T>(path: string, body: unknown): Promise<T> {
   })
   if (!response.ok) {
     const text = await response.text().catch(() => '')
+    const answer = parseAnswer(text)
+    noteActionLog(answer)
+    if (answer?.code === 'PLAYER_PERMANENTLY_BANNED') throw new Error(PERMANENT_BAN)
     throw new Error(text || `PostgreSQL API failed (${response.status})`)
   }
-  return response.json() as Promise<T>
+  const result = await response.json() as T
+  noteActionLog(result)
+  return result
+}
+
+function parseAnswer(text: string): { code?: string } | null {
+  try { return JSON.parse(text) as { code?: string } | null } catch { return null }
 }
 
 async function fromPlayersSource<T>(
@@ -203,6 +218,9 @@ export async function timeoutPlayer(
     return ensureModerationSuccess(await localPost<ModerationResult>('/players/timeout', request))
   }
   if (useMockData) {
+    if (getMockPlayers().some((p) => p.id === request.playerId && p.status === 'banned')) {
+      throw new Error(PERMANENT_BAN)
+    }
     const player = mockTimeoutPlayer(
       request.playerId,
       request.durationMinutes,

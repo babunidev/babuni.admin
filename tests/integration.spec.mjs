@@ -27,6 +27,7 @@ const operations = {
     if (failDb) throw new Error('FIXTURE_WRITE_FAILED')
     const p = players.get(id)
     if (!p) return { ok: false, message: 'Player not found' }
+    if (p.status === 'banned') return { ok: false, code: 'PLAYER_PERMANENTLY_BANNED', message: 'Banned' }
     p.status = 'timed_out'
     p.duration = duration
     return { ok: true, message: 'Player timed out' }
@@ -49,6 +50,8 @@ const operations = {
 
 before(async () => {
   tempRoot = await mkdtemp(join(tmpdir(), 'babuni-admin-fixture-'))
+  // Never the operator's own action log.
+  process.env.BABUNI_ADMIN_ACTION_LOG = join(tempRoot, 'actions.jsonl')
   const game = join(tempRoot, 'game')
   await mkdir(game, { recursive: true })
   await mkdir(join(tempRoot, 'UI'), { recursive: true })
@@ -144,6 +147,34 @@ test('isolated player inspection and moderation routes support timeout, ban and 
   }
 })
 
+const logged = async () => (await readFile(join(tempRoot, 'actions.jsonl'), 'utf8')).trim().split('\n').map(line => JSON.parse(line))
+
+test('local moderation is recorded without reasons, and a timeout is refused during a ban', async () => {
+  assert.equal((await request(admin('players/ban'), { playerId: 'fixture-1', reason: 'private words' })).status, 200)
+  const refused = await request(admin('players/timeout'), { playerId: 'fixture-1', durationMinutes: 15 })
+  assert.equal(refused.status, 409)
+  assert.equal(refused.body.code, 'PLAYER_PERMANENTLY_BANNED')
+  assert.equal(players.get('fixture-1').status, 'banned')
+  const last = (await logged()).slice(-2)
+  assert.deepEqual(last.map(e => [e.action, e.target, e.ok, e.code]), [
+    ['moderation-ban', 'fixture-1', true, undefined],
+    ['moderation-timeout', 'fixture-1', false, 'PLAYER_PERMANENTLY_BANNED'],
+  ])
+  assert.doesNotMatch(JSON.stringify(await logged()), /private words/)
+})
+
+test('an action log that cannot be written is reported next to the true result', async () => {
+  const path = process.env.BABUNI_ADMIN_ACTION_LOG
+  process.env.BABUNI_ADMIN_ACTION_LOG = tempRoot // a folder cannot be appended to
+  try {
+    const result = await request(admin('players/unban'), { playerId: 'fixture-1' })
+    assert.equal(result.status, 200)
+    assert.equal(result.body.ok, true)
+    assert.equal(result.body.actionLog, 'failed')
+    assert.equal(players.get('fixture-1').status, 'offline')
+  } finally { process.env.BABUNI_ADMIN_ACTION_LOG = path }
+})
+
 test('unknown players, invalid requests and database faults never return success', async () => {
   assert.equal((await request(admin('players/unknown'))).status, 404)
   for (const route of ['players/timeout', 'players/ban', 'players/unban']) {
@@ -176,6 +207,9 @@ test('encounter and solution saves persist only inside temporary fixture files',
     assert.equal(result.body.ok, true)
     assert.deepEqual((await onDisk(name))[key], value)
     assert.deepEqual((await request(content(kind))).body[key], value)
+    const entry = (await logged()).at(-1)
+    assert.deepEqual([entry.action, entry.target, entry.ok], ['content-write', kind + '/' + key, true])
+    assert.doesNotMatch(JSON.stringify(entry), /Fixture/)
   }
 })
 

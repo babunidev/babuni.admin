@@ -6,6 +6,7 @@ import { BabuniDevTopBar } from './BabuniDevTopBar'
 import { DatabaseBackupReminder } from '../features/morkahja/components/DatabaseBackup'
 import { MetaTopBar } from './MetaTopBar'
 import { LocalServiceBanner } from './LocalServiceBanner'
+import { ActionLogBanner } from './ActionLogBanner'
 import { isMetaPath, workspaceForPath } from './navigation'
 import { useUiStore } from './uiStore'
 
@@ -20,6 +21,7 @@ export function AdminLayout() {
   return (
     <div className="app-grain flex h-full min-h-0 flex-col bg-void">
       <LocalServiceBanner />
+      <ActionLogBanner />
       <div className="flex min-h-0 min-w-0 flex-1">
         {!isBabuniDev && <MorkahjaImageCacheController />}
         {sidebarOpen && (
